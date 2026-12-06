@@ -1,0 +1,26 @@
+var searchData=
+[
+  ['motor_5fhal_5ferror_0',['MOTOR_HAL_ERROR',['../group__MotorClass.html#gga8f483616786d5a0814f2d010831ff5b3a622d194ee1884073a765b66e0d795fde',1,'motor_error.h']]],
+  ['motor_5finit_5ferror_1',['MOTOR_INIT_ERROR',['../group__MotorClass.html#gga8f483616786d5a0814f2d010831ff5b3a8ee3b5678e4286d1fb1dbbdeeb9cc483',1,'motor_error.h']]],
+  ['motor_5finternal_5ferror_2',['MOTOR_INTERNAL_ERROR',['../group__MotorClass.html#gga8f483616786d5a0814f2d010831ff5b3af97130f1f0babdcb7b1b29e8996be5e3',1,'motor_error.h']]],
+  ['motor_5finvalid_5fargs_3',['MOTOR_INVALID_ARGS',['../group__MotorClass.html#gga8f483616786d5a0814f2d010831ff5b3af2590ab48191151acdc9d2f0118c4e1d',1,'motor_error.h']]],
+  ['motor_5fmode_5faligning_4',['MOTOR_MODE_ALIGNING',['../group__MotorClass.html#gga1f458224c29f1230e21da08fa1374471abb07fcc80beac76ebb5b0af126fbe762',1,'motor.h']]],
+  ['motor_5fmode_5fbraking_5',['MOTOR_MODE_BRAKING',['../group__MotorClass.html#gga1f458224c29f1230e21da08fa1374471aeca19362fe9139ec5e111eea3127f8fb',1,'motor.h']]],
+  ['motor_5fmode_5ferror_6',['MOTOR_MODE_ERROR',['../group__MotorClass.html#gga1f458224c29f1230e21da08fa1374471aff30878be4403bdda1ac24d00cc97f81',1,'motor.h']]],
+  ['motor_5fmode_5fidle_7',['MOTOR_MODE_IDLE',['../group__MotorClass.html#gga1f458224c29f1230e21da08fa1374471adc61198415243adb918be426285cc338',1,'motor.h']]],
+  ['motor_5fmode_5fopen_5floop_8',['MOTOR_MODE_OPEN_LOOP',['../group__MotorClass.html#gga1f458224c29f1230e21da08fa1374471a5776017287f01e49ce96da26f7cfce87',1,'motor.h']]],
+  ['motor_5fmode_5frunning_9',['MOTOR_MODE_RUNNING',['../group__MotorClass.html#gga1f458224c29f1230e21da08fa1374471a0b81b7ede60074cdd9b86001375b0dbe',1,'motor.h']]],
+  ['motor_5fmode_5fstopped_10',['MOTOR_MODE_STOPPED',['../group__MotorClass.html#gga1f458224c29f1230e21da08fa1374471ae78cf1a8807751a07abfeff316242085',1,'motor.h']]],
+  ['motor_5fmode_5ftransition_11',['MOTOR_MODE_TRANSITION',['../group__MotorClass.html#gga1f458224c29f1230e21da08fa1374471ab048bdf2e9659decd0af439c02056cfb',1,'motor.h']]],
+  ['motor_5fok_12',['MOTOR_OK',['../group__MotorClass.html#gga8f483616786d5a0814f2d010831ff5b3a963984f904e505ead79b9155a2ae0598',1,'motor_error.h']]],
+  ['motor_5fovercurrent_5ferror_13',['MOTOR_OVERCURRENT_ERROR',['../group__MotorClass.html#gga8f483616786d5a0814f2d010831ff5b3a58a75c4fd3cce9dc2a9bfe35512b9c4f',1,'motor_error.h']]],
+  ['motor_5fovervoltage_5ferror_14',['MOTOR_OVERVOLTAGE_ERROR',['../group__MotorClass.html#gga8f483616786d5a0814f2d010831ff5b3a330b4ebe793c5d0ec10dad42fbb80107',1,'motor_error.h']]],
+  ['motor_5fphase_5fa_15',['MOTOR_PHASE_A',['../group__HAL.html#gga07ec83a2d6e17f0bdfb170301283846daa53a279947aa82757e1ade4daa5130f6',1,'hal.h']]],
+  ['motor_5fphase_5fb_16',['MOTOR_PHASE_B',['../group__HAL.html#gga07ec83a2d6e17f0bdfb170301283846da1ac3972e17d86059563708d90e6debbf',1,'hal.h']]],
+  ['motor_5fphase_5fc_17',['MOTOR_PHASE_C',['../group__HAL.html#gga07ec83a2d6e17f0bdfb170301283846dabf1a50883cd7944eec5d6b03631ca12a',1,'hal.h']]],
+  ['motor_5fstall_5ferror_18',['MOTOR_STALL_ERROR',['../group__MotorClass.html#gga8f483616786d5a0814f2d010831ff5b3a1f82f3e9d1de7d648c9ad9fae32f0171',1,'motor_error.h']]],
+  ['motor_5ftype_5fbldc_19',['MOTOR_TYPE_BLDC',['../group__MotorClass.html#ggae7143b4c601c1be357a434962c78d2c7aa87677e206827639d0745fbc671eaf0f',1,'motor.h']]],
+  ['motor_5ftype_5fpmsm_20',['MOTOR_TYPE_PMSM',['../group__MotorClass.html#ggae7143b4c601c1be357a434962c78d2c7a43d1720b6a0a20277f773d3dd64e3753',1,'motor.h']]],
+  ['motor_5ftype_5fstepper_21',['MOTOR_TYPE_STEPPER',['../group__MotorClass.html#ggae7143b4c601c1be357a434962c78d2c7afeaa131bb0c56bf7ae93322fc681037b',1,'motor.h']]],
+  ['motor_5funinitialized_22',['MOTOR_UNINITIALIZED',['../group__MotorClass.html#gga8f483616786d5a0814f2d010831ff5b3ad8d2cd6f364775255070069acb38be3c',1,'motor_error.h']]]
+];

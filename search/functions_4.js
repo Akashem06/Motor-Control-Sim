@@ -1,0 +1,24 @@
+var searchData=
+[
+  ['hal_5fadc_5fget_5fdc_5fvoltage_0',['hal_adc_get_dc_voltage',['../group__HAL.html#ga8416e8be200c289efa18731ac9cb5744',1,'hal.h']]],
+  ['hal_5fadc_5fget_5fphase_5fcurrents_1',['hal_adc_get_phase_currents',['../group__HAL.html#gae72737de3e5354447cf39825bff8f600',1,'hal.h']]],
+  ['hal_5fadc_5fget_5fphase_5fvoltages_2',['hal_adc_get_phase_voltages',['../group__HAL.html#ga712186917740ac0d72f52bdc0836cbb5',1,'hal.h']]],
+  ['hal_5fadc_5fget_5ftemperature_3',['hal_adc_get_temperature',['../group__HAL.html#ga698786190afd930ab6605544d04daee4',1,'hal.h']]],
+  ['hal_5fadc_5finit_4',['hal_adc_init',['../group__HAL.html#gac227c7ef35089bd69768f5c164dbd01c',1,'hal.h']]],
+  ['hal_5fadc_5fstart_5fconversion_5',['hal_adc_start_conversion',['../group__HAL.html#gad7dd8694ad8aafadda4af52dd929a3fe',1,'hal.h']]],
+  ['hal_5fdelay_5fms_6',['hal_delay_ms',['../group__HAL.html#gac08957766e54c77bc4e11d1168395c2a',1,'hal.h']]],
+  ['hal_5fdelay_5fus_7',['hal_delay_us',['../group__HAL.html#ga457a1c277b4b0ea57af1018396b981ea',1,'hal.h']]],
+  ['hal_5fencoder_5fget_5fposition_8',['hal_encoder_get_position',['../group__HAL.html#gac6039da5540709e3cbf48ab342ab6882',1,'hal.h']]],
+  ['hal_5fencoder_5fget_5fvelocity_9',['hal_encoder_get_velocity',['../group__HAL.html#ga907051bc564aaf0f3a2179b2a50d810e',1,'hal.h']]],
+  ['hal_5fencoder_5finit_10',['hal_encoder_init',['../group__HAL.html#ga2858fdb5d6d4b989faad833ecc3ae8f0',1,'hal.h']]],
+  ['hal_5fget_5fmicros_11',['hal_get_micros',['../group__HAL.html#gade6c3437a366ce7aaf9617e69a848df9',1,'hal.h']]],
+  ['hal_5fgpio_5fget_5fhall_5fstate_12',['hal_gpio_get_hall_state',['../group__HAL.html#ga9084a74836f31196a15bcc99924303a1',1,'hal.h']]],
+  ['hal_5fgpio_5finit_13',['hal_gpio_init',['../group__HAL.html#ga9c9270dac82fa43a4361a7613dd0a23a',1,'hal.h']]],
+  ['hal_5fgpio_5finit_5fhall_5fsensors_14',['hal_gpio_init_hall_sensors',['../group__HAL.html#ga0886b408cc66c6043f9b2d5feab570b5',1,'hal.h']]],
+  ['hal_5fgpio_5fset_5fphase_5ffloat_15',['hal_gpio_set_phase_float',['../group__HAL.html#ga79636e6a976000ca876a6168d109ceaa',1,'hal.h']]],
+  ['hal_5fgpio_5fset_5fphase_5fhigh_16',['hal_gpio_set_phase_high',['../group__HAL.html#gab561d243e9a648f944f9f638159f28be',1,'hal.h']]],
+  ['hal_5fgpio_5fset_5fphase_5flow_17',['hal_gpio_set_phase_low',['../group__HAL.html#gabd39b91d92925ce469bd2b35c1b45c05',1,'hal.h']]],
+  ['hal_5fpwm_5finit_18',['hal_pwm_init',['../group__HAL.html#gaf536254affa058b9382a73d91a3fb7dd',1,'hal.h']]],
+  ['hal_5fpwm_5fset_5fduties_19',['hal_pwm_set_duties',['../group__HAL.html#ga7e03e8252ea3f779fb1beb8139a6a50b',1,'hal.h']]],
+  ['hal_5fpwm_5fset_5fduty_20',['hal_pwm_set_duty',['../group__HAL.html#ga7638ffe25afa8498b1dbe32f26f0f232',1,'hal.h']]]
+];

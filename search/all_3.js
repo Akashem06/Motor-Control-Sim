@@ -1,0 +1,26 @@
+var searchData=
+[
+  ['back_20emf_0',['Back EMF',['../md_math.html#autotoc_md17',1,'Back EMF'],['../md_math.html#autotoc_md18',1,'BLDC Back EMF'],['../md_math.html#autotoc_md19',1,'PMSM Back EMF']]],
+  ['back_20emf_20zero_20crossing_1',['Sensorless, back EMF zero crossing',['../six_step.html#autotoc_md8',1,'']]],
+  ['backemfpllconfig_5ft_2',['BackEMFPLLConfig_t',['../structBackEMFPLLConfig__t.html',1,'']]],
+  ['backemfplldata_5ft_3',['BackEMFPLLData_t',['../structBackEMFPLLData__t.html',1,'']]],
+  ['balance_4',['Load Torque Balance',['../md_math.html#autotoc_md23',1,'']]],
+  ['basic_20motor_20parameters_5',['Basic Motor Parameters',['../md_math.html#autotoc_md14',1,'']]],
+  ['bemf_6',['bemf',['../structBLDC6StepSensorlessData__t.html#a2d2855b1cb5a07cc79fe3fcbc59dcfbc',1,'BLDC6StepSensorlessData_t']]],
+  ['bemf_5falpha_7',['bemf_alpha',['../structBackEMFPLLData__t.html#a4455f2c78a737983220697b5ebca9129',1,'BackEMFPLLData_t']]],
+  ['bemf_5fbeta_8',['bemf_beta',['../structBackEMFPLLData__t.html#aea717b109dcacddb67fd1efb23dace77',1,'BackEMFPLLData_t']]],
+  ['bemf_5ffilter_5falpha_9',['bemf_filter_alpha',['../structBLDC6StepSensorlessData__t.html#a32d92acc75598c9852f570d9bde711e4',1,'BLDC6StepSensorlessData_t']]],
+  ['bemf_5ffilter_5fseeded_10',['bemf_filter_seeded',['../structBLDC6StepSensorlessData__t.html#aa25e4eb79229db0401c1e17df7f65e3e',1,'BLDC6StepSensorlessData_t']]],
+  ['bemf_5ffiltered_11',['bemf_filtered',['../structBLDC6StepSensorlessData__t.html#aacafffa719e59f2eb24ccbab701e51fa',1,'BLDC6StepSensorlessData_t']]],
+  ['bemf_5fmagnitude_12',['bemf_magnitude',['../structBackEMFPLLData__t.html#aed6978cf7a65bc88d354a896407754f8',1,'BackEMFPLLData_t']]],
+  ['blank_20detect_20wait_13',['Blank, detect, wait',['../six_step.html#autotoc_md10',1,'']]],
+  ['bldc_14',['Six step BLDC',['../six_step.html',1,'']]],
+  ['bldc_20back_20emf_15',['BLDC Back EMF',['../md_math.html#autotoc_md18',1,'']]],
+  ['bldc_20motor_20class_16',['BLDC motor class',['../group__BLDCMotor.html',1,'']]],
+  ['bldc_20motor_20equations_17',['BLDC Motor Equations',['../md_math.html#autotoc_md24',1,'']]],
+  ['bldc_20torque_18',['BLDC Torque',['../md_math.html#autotoc_md21',1,'']]],
+  ['bldc6stepsensoreddata_5ft_19',['BLDC6StepSensoredData_t',['../structBLDC6StepSensoredData__t.html',1,'']]],
+  ['bldc6stepsensorlessdata_5ft_20',['BLDC6StepSensorlessData_t',['../structBLDC6StepSensorlessData__t.html',1,'']]],
+  ['bldc_5f6step_5fsensored_5fcreate_5fdriver_21',['bldc_6step_sensored_create_driver',['../group__BLDCMotor.html#ga24cde7bc85511b120adb081932841295',1,'bldc_6step_sensored_create_driver(struct Motor_t *motor):&#160;bldc_6step_sensored.c'],['../group__BLDCMotor.html#ga24cde7bc85511b120adb081932841295',1,'bldc_6step_sensored_create_driver(struct Motor_t *motor):&#160;bldc_6step_sensored.c']]],
+  ['bldc_5f6step_5fsensorless_5fcreate_5fdriver_22',['bldc_6step_sensorless_create_driver',['../group__BLDCMotor.html#ga7c823bc29cbaff02d7005ecc64146dc2',1,'bldc_6step_sensorless_create_driver(struct Motor_t *motor):&#160;bldc_6step_sensorless.c'],['../group__BLDCMotor.html#ga7c823bc29cbaff02d7005ecc64146dc2',1,'bldc_6step_sensorless_create_driver(struct Motor_t *motor):&#160;bldc_6step_sensorless.c']]]
+];

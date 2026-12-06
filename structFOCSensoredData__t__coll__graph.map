@@ -1,0 +1,13 @@
+<map id="FOCSensoredData_t" name="FOCSensoredData_t">
+<area shape="rect" id="Node000001" title=" " alt="" coords="214,235,366,260"/>
+<area shape="rect" id="Node000002" href="$structPidConfig__t.html" title="PID Controller configuration class." alt="" coords="70,5,164,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="84,40,53,61,24,86,15,100,9,114,9,128,15,143,34,164,56,183,107,211,162,229,215,238,214,244,161,234,105,216,53,187,30,168,11,145,4,129,4,113,10,98,20,83,49,56,81,35"/>
+<area shape="rect" id="Node000003" href="$structPidController__t.html" title="PID Controller storage class." alt="" coords="168,110,287,135"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="142,38,217,108,213,112,138,42"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="232,149,237,179,250,209,273,232,269,236,245,212,232,180,227,150"/>
+<area shape="rect" id="Node000004" href="$structFieldWeakeningConfig__t.html" title="Field weakening configuration parameters." alt="" coords="298,5,475,31"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="376,44,350,102,341,133,337,157,331,182,319,212,303,236,299,233,315,209,326,180,332,156,336,131,345,100,372,42"/>
+<area shape="rect" id="Node000005" href="$structFieldWeakeningState__t.html" title="Field weakening internal state." alt="" coords="520,110,690,135"/>
+<area shape="poly" id="edge6_Node000005_Node000004" title=" " alt="" coords="424,34,581,107,579,112,422,39"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="564,143,321,237,319,232,562,138"/>
+</map>

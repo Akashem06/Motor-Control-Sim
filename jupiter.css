@@ -1,0 +1,496 @@
+/*******************************************************************************************************************************
+ * @file   jupiter.css
+ *
+ * @brief  Doxygen 1.18 theme built on the design system tokens
+ *
+ * @date   2026-12-06
+ * @author Aryan Kashem
+ *
+ * @details Loads after tokens.css. Maps every Doxygen colour variable onto a token, then restyles the
+ *          title bar, navigation, member docs and figures. No raw colours, edit tokens.json instead
+ *******************************************************************************************************************************/
+
+/* ---- Doxygen variables to tokens, same names in both themes, tokens.css swaps the values ---- */
+
+html[data-theme="light"],
+html[data-theme="dark"] {
+  --page-background-color: var(--paper);
+  --page-foreground-color: var(--ink);
+  --page-link-color: var(--accent);
+  --page-visited-link-color: var(--accent);
+  --page-external-link-color: var(--accent);
+
+  --index-odd-item-bg-color: var(--paper-elev);
+  --index-even-item-bg-color: var(--paper);
+  --index-header-color: var(--ink);
+  --index-separator-color: var(--line);
+
+  --header-background-color: var(--paper);
+  --header-separator-color: var(--line);
+  --group-header-separator-color: var(--line);
+  --group-header-color: var(--ink);
+  --footer-foreground-color: var(--ink-soft);
+  --citation-label-color: var(--accent);
+  --glow-color: var(--accent);
+
+  --title-background-color: var(--paper);
+  --title-separator-color: var(--line);
+
+  --blockquote-background-color: var(--paper-elev);
+  --blockquote-border-color: var(--accent);
+  --scrollbar-thumb-color: var(--faint);
+  --scrollbar-background-color: var(--paper);
+
+  --icon-background-color: var(--accent);
+  --icon-foreground-color: var(--on-accent);
+  --icon-folder-open-fill-color: var(--highlight-fill);
+  --icon-folder-fill-color: var(--highlight-fill);
+  --icon-folder-border-color: var(--highlight);
+  --icon-doc-fill-color: var(--paper-elev);
+  --icon-doc-border-color: var(--ink-soft);
+
+  --memdecl-background-color: var(--paper-elev);
+  --memdecl-foreground-color: var(--ink);
+  --memdecl-template-color: var(--highlight);
+  --memdecl-border-color: var(--line);
+  --memdef-border-color: var(--line);
+  --memdef-title-background-color: var(--paper-elev);
+  --memdef-proto-background-color: var(--paper-elev);
+  --memdef-proto-text-color: var(--ink);
+  --memdef-param-name-color: var(--highlight);
+  --memdef-template-color: var(--highlight);
+
+  --table-cell-border-color: var(--line);
+  --table-header-background-color: var(--paper-elev);
+  --table-header-foreground-color: var(--ink);
+
+  --label-background-color: var(--accent-fill);
+  --label-left-top-border-color: var(--accent);
+  --label-right-bottom-border-color: var(--accent);
+  --label-foreground-color: var(--accent);
+
+  --nav-background-color: var(--paper);
+  --nav-foreground-color: var(--ink);
+  --nav-border-color: var(--line);
+  --nav-breadcrumb-separator-color: var(--line);
+  --nav-breadcrumb-active-bg: var(--paper-elev);
+  --nav-breadcrumb-color: var(--ink-soft);
+  --nav-splitbar-bg-color: var(--paper);
+  --nav-splitbar-handle-color: var(--line);
+  --nav-text-normal-color: var(--ink);
+  --nav-menu-button-color: var(--ink);
+  --nav-menu-background-color: var(--paper);
+  --nav-menu-foreground-color: var(--ink);
+  --nav-menu-active-bg: var(--accent-fill);
+  --nav-menu-active-color: var(--accent);
+  --nav-arrow-color: var(--ink-soft);
+  --nav-arrow-selected-color: var(--accent);
+  --nav-font-size-level1: 14px;
+  --nav-font-size-level2: 13px;
+  --nav-font-size-level3: 13px;
+
+  --sync-icon-border-color: var(--line);
+  --sync-icon-background-color: var(--paper-elev);
+  --sync-icon-selected-background-color: var(--accent-fill);
+  --sync-icon-color: var(--ink-soft);
+  --sync-icon-selected-color: var(--accent);
+
+  --toc-background-color: var(--paper-elev);
+  --toc-border-color: var(--line);
+  --toc-header-color: var(--accent);
+
+  --search-background-color: var(--paper-elev);
+  --search-foreground-color: var(--ink-soft);
+  --search-active-color: var(--ink);
+  --search-filter-background-color: var(--paper-elev);
+  --search-filter-foreground-color: var(--ink);
+  --search-filter-border-color: var(--line);
+  --search-filter-highlight-text-color: var(--on-accent);
+  --search-filter-highlight-bg-color: var(--accent);
+  --search-results-foreground-color: var(--ink);
+  --search-results-background-color: var(--paper-elev);
+  --search-results-border-color: var(--line);
+  --search-box-border-color: var(--line);
+  --search-close-icon-bg-color: var(--ink-soft);
+  --search-close-icon-fg-color: var(--paper);
+
+  --code-keyword-color: var(--data-1);
+  --code-type-keyword-color: var(--data-3);
+  --code-flow-keyword-color: var(--data-1);
+  --code-comment-color: var(--ink-soft);
+  --code-preprocessor-color: var(--data-6);
+  --code-string-literal-color: var(--data-5);
+  --code-char-literal-color: var(--data-5);
+  --code-xml-cdata-color: var(--ink);
+  --code-vhdl-digit-color: var(--data-4);
+  --code-vhdl-char-color: var(--data-5);
+  --code-vhdl-keyword-color: var(--data-1);
+  --code-vhdl-logic-color: var(--data-2);
+
+  --fragment-foreground-color: var(--ink);
+  --fragment-background-color: var(--paper-elev);
+  --fragment-border-color: var(--line);
+  --fragment-lineno-border-color: var(--line);
+  --fragment-lineno-background-color: var(--paper-elev);
+  --fragment-lineno-foreground-color: var(--ink-soft);
+  --fragment-lineno-link-fg-color: var(--accent);
+  --fragment-lineno-link-bg-color: var(--paper-elev);
+  --fragment-lineno-link-hover-fg-color: var(--accent-deep);
+  --fragment-lineno-link-hover-bg-color: var(--accent-fill);
+  --fragment-copy-ok-color: var(--good);
+
+  --tooltip-foreground-color: var(--ink);
+  --tooltip-background-color: var(--paper-elev);
+  --tooltip-arrow-background-color: var(--paper-elev);
+  --tooltip-border-color: var(--line);
+  --tooltip-doc-color: var(--ink-soft);
+  --tooltip-declaration-color: var(--highlight);
+  --tooltip-link-color: var(--accent);
+  --tooltip-shadow: var(--shadow-soft);
+  --fold-line-color: var(--line);
+
+  --font-family-normal: var(--font-body);
+  --font-family-monospace: var(--font-mono);
+  --font-family-nav: var(--font-mono);
+  --font-family-title: var(--font-display);
+  --font-family-toc: var(--font-mono);
+  --font-family-search: var(--font-mono);
+  --font-family-tooltip: var(--font-body);
+
+  --warning-color-bg: var(--warn-fill);
+  --warning-color-hl: var(--warn);
+  --warning-color-text: var(--ink);
+  --note-color-bg: var(--info-fill);
+  --note-color-hl: var(--info);
+  --note-color-text: var(--ink);
+  --todo-color-bg: var(--highlight-fill);
+  --todo-color-hl: var(--highlight);
+  --todo-color-text: var(--ink);
+  --test-color-bg: var(--good-fill);
+  --test-color-hl: var(--good);
+  --test-color-text: var(--ink);
+  --deprecated-color-bg: var(--neutral-fill);
+  --deprecated-color-hl: var(--neutral);
+  --deprecated-color-text: var(--ink);
+  --bug-color-bg: var(--fail-fill);
+  --bug-color-hl: var(--fail);
+  --bug-color-text: var(--ink);
+  --invariant-color-bg: var(--accent-fill);
+  --invariant-color-hl: var(--accent);
+  --invariant-color-text: var(--ink);
+}
+
+/* ---- Base type ---- */
+
+body,
+table,
+div,
+p,
+dl {
+  font-family: var(--font-body);
+  font-size: var(--step-body);
+  line-height: var(--step-leading-body);
+}
+
+a,
+a:visited {
+  color: var(--accent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: color var(--motion-fast) var(--motion-ease);
+}
+
+a:hover {
+  color: var(--accent-deep);
+}
+
+h1,
+h2,
+h3,
+div.title,
+.title {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: var(--step-tracking-heading);
+  line-height: var(--step-leading-heading);
+  color: var(--ink);
+}
+
+h1.groupheader,
+h2.groupheader {
+  font-family: var(--font-display);
+  font-size: var(--step-h2);
+  font-weight: 400;
+  color: var(--ink);
+  border-bottom: var(--stroke-hairline) solid var(--line);
+  padding-bottom: var(--space-1);
+  margin-top: var(--space-6);
+}
+
+div.header {
+  background: var(--paper);
+  border-bottom: var(--stroke-hairline) solid var(--line);
+}
+
+div.headertitle {
+  padding: var(--space-4) var(--space-3) var(--space-2);
+}
+
+div.header div.title {
+  font-size: var(--step-h1);
+}
+
+div.contents {
+  max-width: var(--measure);
+  margin: var(--space-3) 0 var(--space-8);
+  padding: 0 var(--space-3);
+}
+
+div.contents:has(table.memberdecls),
+div.contents:has(div.memitem),
+div.contents:has(div.directory) {
+  max-width: var(--wide);
+}
+
+/* ---- Title bar ---- */
+
+#titlearea {
+  background: var(--paper-elev);
+  border-bottom: var(--stroke-hairline) solid var(--line);
+  padding: var(--space-2) var(--space-3);
+}
+
+#projectname {
+  font-family: var(--font-display);
+  font-size: var(--step-h3);
+  letter-spacing: var(--step-tracking-heading);
+  color: var(--ink);
+}
+
+#projectbrief {
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  color: var(--accent);
+  padding-top: 2px;
+}
+
+/* ---- Navigation ---- */
+
+#main-nav,
+.sm-dox,
+.sm-dox ul {
+  background: var(--paper-elev);
+}
+
+.sm-dox a,
+.sm-dox a:visited,
+.sm-dox a:hover {
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  text-shadow: none;
+  background-image: none;
+}
+
+#nav-tree .label a {
+  font-family: var(--font-mono);
+}
+
+#nav-tree .selected {
+  background-image: none;
+  background-color: var(--accent-fill);
+  text-shadow: none;
+}
+
+#nav-tree .selected a {
+  color: var(--accent);
+}
+
+.navpath ul {
+  background-image: none;
+  background-color: var(--paper-elev);
+  border-top: var(--stroke-hairline) solid var(--line);
+}
+
+.navpath li.navelem a,
+.navpath li.footer {
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  text-shadow: none;
+  color: var(--ink-soft);
+}
+
+/* ---- Member documentation ---- */
+
+.memtitle {
+  background-image: none;
+  font-family: var(--font-mono);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.memproto,
+.memdoc {
+  box-shadow: none;
+  background-image: none;
+}
+
+.memproto {
+  border-radius: 0 var(--radius-md) 0 0;
+}
+
+.memdoc {
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+.memname,
+.memproto table,
+table.memberdecls td.memItemLeft,
+table.memberdecls td.memItemRight,
+table.memberdecls td.memTemplParams {
+  font-family: var(--font-mono);
+  font-size: var(--step-small);
+}
+
+table.memberdecls .memSeparator {
+  border-bottom-color: var(--line);
+}
+
+/* ---- Tables, code and callouts ---- */
+
+table.markdownTable,
+table.doxtable,
+table.fieldtable {
+  border-collapse: collapse;
+  box-shadow: none;
+  border-radius: var(--radius-md);
+}
+
+table.markdownTable th,
+table.doxtable th,
+table.fieldtable th {
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  background-image: none;
+}
+
+table.markdownTable td,
+table.markdownTable th {
+  padding: var(--space-1) var(--space-2);
+}
+
+div.fragment,
+pre.fragment {
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+}
+
+code,
+div.line {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+}
+
+dl.note,
+dl.warning,
+dl.attention,
+dl.todo,
+dl.bug,
+dl.deprecated,
+dl.test,
+dl.invariant {
+  border-radius: var(--radius-md);
+  border-left-width: 4px;
+}
+
+blockquote {
+  border-left: 4px solid var(--accent);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+/* ---- Figures, inline SVG rendered from doxygen/figures/src ---- */
+
+.jfig {
+  margin: var(--space-4) 0;
+}
+
+.jfig svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--stroke-hairline) solid var(--line);
+  border-radius: var(--radius-md);
+}
+
+.jfig .caption {
+  font-size: var(--step-small);
+  color: var(--ink-soft);
+  margin-top: var(--space-1);
+}
+
+/* ---- Landing page ---- */
+
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.lede {
+  font-size: var(--step-h3);
+  color: var(--ink-soft);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2);
+  margin: var(--space-3) 0;
+}
+
+.cards a.card {
+  display: block;
+  padding: var(--space-2) var(--space-3);
+  background: var(--paper-elev);
+  border: var(--stroke-hairline) solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-decoration: none;
+  transition: transform var(--motion-base) var(--motion-ease), box-shadow var(--motion-base) var(--motion-ease),
+    border-color var(--motion-base) var(--motion-ease);
+}
+
+.cards a.card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-soft);
+  border-color: var(--accent);
+}
+
+.cards .card-kicker {
+  font-family: var(--font-mono);
+  font-size: var(--step-label);
+  letter-spacing: var(--step-tracking-label);
+  color: var(--accent);
+}
+
+.cards .card-name {
+  font-family: var(--font-display);
+  font-size: var(--step-h3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cards a.card,
+  a {
+    transition: none;
+  }
+
+  .cards a.card:hover {
+    transform: none;
+  }
+}

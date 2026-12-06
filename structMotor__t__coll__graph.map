@@ -1,0 +1,15 @@
+<map id="Motor_t" name="Motor_t">
+<area shape="rect" id="Node000001" title="Motor storage class." alt="" coords="318,257,390,283"/>
+<area shape="rect" id="Node000002" href="$structMotorConfig__t.html" title="Motor configuration class." alt="" coords="160,161,273,187"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="246,192,302,231,338,255,335,260,299,236,243,197"/>
+<area shape="rect" id="Node000003" href="$structPidConfig__t.html" title="PID Controller configuration class." alt="" coords="5,5,100,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="54,44,58,91,66,115,80,136,97,149,117,159,160,169,159,174,115,164,94,154,76,139,61,117,53,92,48,44"/>
+<area shape="rect" id="Node000004" href="$structPwmConfig__t.html" title="PWM configuration structure." alt="" coords="163,5,270,31"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="219,44,219,161,214,161,214,44"/>
+<area shape="rect" id="Node000005" href="$structAdcConfig__t.html" title="ADC configuration structure." alt="" coords="294,5,393,31"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="345,45,336,92,326,117,311,139,292,154,271,164,269,159,290,149,307,136,321,114,331,90,340,44"/>
+<area shape="rect" id="Node000006" href="$structMotorDriver__t.html" title=" " alt="" coords="298,161,410,187"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="357,201,357,257,351,257,351,201"/>
+<area shape="rect" id="Node000007" href="$structMotorState__t.html" title="Motor state storage class." alt="" coords="434,161,541,187"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="462,197,408,236,372,260,369,255,404,231,459,193"/>
+</map>

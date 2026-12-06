@@ -1,0 +1,4 @@
+var searchData=
+[
+  ['guide_0',['Motor Control Equations Reference Guide',['../md_math.html',1,'']]]
+];

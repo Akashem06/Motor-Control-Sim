@@ -1,0 +1,23 @@
+var searchData=
+[
+  ['phase_5fcurrents_0',['phase_currents',['../structMotorState__t.html#a0801516c1aad4e3a4041bd79544ec8c0',1,'MotorState_t']]],
+  ['phase_5finductance_1',['phase_inductance',['../structMotorConfig__t.html#a16d33d75417c174099dfcc2305d1de0c',1,'MotorConfig_t']]],
+  ['phase_5fresistance_2',['phase_resistance',['../structMotorConfig__t.html#a259d7e8e744a678ff4f80076725218af',1,'MotorConfig_t']]],
+  ['phase_5fvoltages_3',['phase_voltages',['../structMotorState__t.html#abf94b3b579116f34e8d4020c820be901',1,'MotorState_t']]],
+  ['pll_5fcfg_4',['pll_cfg',['../structBackEMFPLLConfig__t.html#ae5903f23ca9c8e8bb12142cf7c525fe6',1,'BackEMFPLLConfig_t']]],
+  ['pll_5fstate_5',['pll_state',['../structBackEMFPLLData__t.html#ad4316465455c8e9085d2da79d0cec202',1,'BackEMFPLLData_t']]],
+  ['pole_5fpairs_6',['pole_pairs',['../structMotorConfig__t.html#a88cf0e3976a0163c434e1c5a8af42dab',1,'MotorConfig_t']]],
+  ['position_7',['position',['../structMotorState__t.html#a76777b356ab2a080225682528119c4fe',1,'MotorState_t::position'],['../structMotor__t_1_1_0fstruct_0e_8setpoint.html#a76777b356ab2a080225682528119c4fe',1,'Motor_t::[struct].setpoint::position'],['../structMotor__t_1_1_0fstruct_0e_8control.html#a43c41d54265dd7e3a68dc7513bbca70c',1,'Motor_t::[struct].control::position']]],
+  ['position_5fpid_5fconfig_8',['position_pid_config',['../structMotorConfig__t.html#a9092aed0efb529b9836bb717c0f82ebe',1,'MotorConfig_t']]],
+  ['position_5fradians_9',['position_radians',['../structBackEMFPLLData__t.html#ab569f9089187e7b2a325189595169178',1,'BackEMFPLLData_t']]],
+  ['prev_5fderivative_10',['prev_derivative',['../structPidController__t.html#afaf612440717fd258e512ce3aa95751c',1,'PidController_t']]],
+  ['prev_5ferror_11',['prev_error',['../structPidController__t.html#a461cae71b420a0cbbb17f75db63af2b8',1,'PidController_t::prev_error'],['../structPLLState__t.html#a461cae71b420a0cbbb17f75db63af2b8',1,'PLLState_t::prev_error']]],
+  ['prev_5fi_5falpha_12',['prev_i_alpha',['../structBackEMFPLLData__t.html#a2b727832e7745ed292eed0fb4ff1882f',1,'BackEMFPLLData_t']]],
+  ['prev_5fi_5fbeta_13',['prev_i_beta',['../structBackEMFPLLData__t.html#a271078341262320309804f8f5f26487c',1,'BackEMFPLLData_t']]],
+  ['prev_5fmeasurement_14',['prev_measurement',['../structPidController__t.html#ad49842784e7dd2d4588e192d5fdcc760',1,'PidController_t']]],
+  ['prev_5fomega_15',['prev_omega',['../structFOCObserver__t.html#ae9fb25eb5552fc12ef635d897c9b94e8',1,'FOCObserver_t']]],
+  ['prev_5ftheta_16',['prev_theta',['../structFOCObserver__t.html#adcb4222e19b3cfe9237376504c48248d',1,'FOCObserver_t']]],
+  ['private_5fdata_17',['private_data',['../structFOCObserver__t.html#ad517770dac2061381b2008850ff12e6c',1,'FOCObserver_t::private_data'],['../structMotor__t.html#ad517770dac2061381b2008850ff12e6c',1,'Motor_t::private_data']]],
+  ['pwm_5fconfig_18',['pwm_config',['../structMotorConfig__t.html#af13e520df8dbbf686c8b808d14c7c9d1',1,'MotorConfig_t']]],
+  ['pwm_5fduty_19',['pwm_duty',['../structBLDC6StepSensoredData__t.html#a7942bba56066a3e3578d589f0a5587cd',1,'BLDC6StepSensoredData_t::pwm_duty'],['../structBLDC6StepSensorlessData__t.html#a7942bba56066a3e3578d589f0a5587cd',1,'BLDC6StepSensorlessData_t::pwm_duty']]]
+];

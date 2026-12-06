@@ -1,0 +1,5 @@
+<map id="BackEMFPLLConfig_t" name="BackEMFPLLConfig_t">
+<area shape="rect" id="Node000001" title="Back&#45;EMF PLL observer configuration parameters." alt="" coords="5,101,163,127"/>
+<area shape="rect" id="Node000002" href="$structPLLConfig__t.html" title="PLL configuration." alt="" coords="35,5,133,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="87,45,87,101,81,101,81,45"/>
+</map>

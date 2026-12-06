@@ -1,0 +1,10 @@
+<map id="BackEMFPLLData_t" name="BackEMFPLLData_t">
+<area shape="rect" id="Node000001" title="Back&#45;EMF PLL observer internal state." alt="" coords="51,197,197,223"/>
+<area shape="rect" id="Node000002" href="$structPLLState__t.html" title="PLL state." alt="" coords="5,101,96,127"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="67,136,93,172,114,196,110,199,89,175,63,140"/>
+<area shape="rect" id="Node000003" href="$structPLLConfig__t.html" title="PLL configuration." alt="" coords="75,5,173,31"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="109,43,62,103,58,99,105,40"/>
+<area shape="rect" id="Node000004" href="$structBackEMFPLLConfig__t.html" title="Back&#45;EMF PLL observer configuration parameters." alt="" coords="120,101,277,127"/>
+<area shape="poly" id="edge4_Node000004_Node000003" title=" " alt="" coords="144,40,192,99,187,103,140,43"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="185,139,158,175,137,199,133,195,154,172,181,136"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="FieldWeakeningState_t" name="FieldWeakeningState_t">
+<area shape="rect" id="Node000001" title="Field weakening internal state." alt="" coords="9,101,179,127"/>
+<area shape="rect" id="Node000002" href="$structFieldWeakeningConfig__t.html" title="Field weakening configuration parameters." alt="" coords="5,5,183,31"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="97,45,97,101,91,101,91,45"/>
+</map>

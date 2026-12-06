@@ -1,0 +1,28 @@
+var searchData=
+[
+  ['sampling_5ffreq_0',['sampling_freq',['../structAdcConfig__t.html#a9e7162d4d000080c3dcc8ed6200d62c9',1,'AdcConfig_t']]],
+  ['sensored_20halls_20pick_20the_20step_1',['Sensored, halls pick the step',['../six_step.html#autotoc_md7',1,'']]],
+  ['sensorless_20back_20emf_20zero_20crossing_2',['Sensorless, back EMF zero crossing',['../six_step.html#autotoc_md8',1,'']]],
+  ['sequence_3',['Commutation Sequence',['../md_math.html#autotoc_md26',1,'']]],
+  ['set_5fcurrent_4',['set_current',['../structMotorDriver__t.html#a55c985b7d8914dedcd54b6c5471362f3',1,'MotorDriver_t']]],
+  ['set_5fposition_5',['set_position',['../structMotorDriver__t.html#ab07bf3ba1cb246f891392930447b49e4',1,'MotorDriver_t']]],
+  ['set_5ftorque_6',['set_torque',['../structMotorDriver__t.html#a7af7528d9a228d1ad978f46c8604c159',1,'MotorDriver_t']]],
+  ['set_5fvelocity_7',['set_velocity',['../structMotorDriver__t.html#a88e173d74960e0780c9be32b20d6e64c',1,'MotorDriver_t']]],
+  ['set_5fvoltage_8',['set_voltage',['../structMotorDriver__t.html#a8d56032ea7857a405ac8fc06a61b6584',1,'MotorDriver_t']]],
+  ['six_20step_20bldc_9',['Six step BLDC',['../six_step.html',1,'']]],
+  ['space_20vector_20pulse_20width_20modulation_10',['Space vector Pulse-width Modulation',['../group__SVPWM__Utils.html',1,'']]],
+  ['speed_20and_20position_11',['Speed and Position',['../md_math.html#autotoc_md31',1,'']]],
+  ['speed_20controller_12',['Speed Controller',['../md_math.html#autotoc_md39',1,'']]],
+  ['speed_20estimation_13',['Speed Estimation',['../md_math.html#autotoc_md33',1,'']]],
+  ['sqrt3_14',['SQRT3',['../group__Math__Utils.html#gae42978afd835c3a1f70d409a1b5f5a39',1,'math_utils.h']]],
+  ['sqrt3_5fover_5f2_15',['SQRT3_OVER_2',['../group__Math__Utils.html#ga1ec1ac4cdf1467e633c9959d16261296',1,'math_utils.h']]],
+  ['startup_16',['Startup',['../six_step.html#autotoc_md11',1,'']]],
+  ['state_17',['state',['../structMotor__t.html#a65aceb466a1e62ec9d317abe23648828',1,'Motor_t']]],
+  ['step_18',['step',['../six_step.html#autotoc_md7',1,'Sensored, halls pick the step'],['../structBLDC6StepSensoredData__t.html#a4a2eb71e89c989655301c2f2070e29b3',1,'BLDC6StepSensoredData_t::step'],['../structBLDC6StepSensorlessData__t.html#a4a2eb71e89c989655301c2f2070e29b3',1,'BLDC6StepSensorlessData_t::step']]],
+  ['step_20bldc_19',['Six step BLDC',['../six_step.html',1,'']]],
+  ['storage_20class_20',['storage class',['../group__MotorClass.html',1,'Motor storage class'],['../group__UtilsClass.html',1,'Utils storage class']]],
+  ['svpwm_5fgenerate_21',['svpwm_generate',['../group__SVPWM__Utils.html#gabe82c6fd01bb9082cc8eba3a7d94b905',1,'svpwm_generate(float theta_e, float vref_mag, float *duty_A, float *duty_B, float *duty_C):&#160;svpwm.c'],['../group__SVPWM__Utils.html#gabe82c6fd01bb9082cc8eba3a7d94b905',1,'svpwm_generate(float theta_e, float vref_mag, float *duty_A, float *duty_B, float *duty_C):&#160;svpwm.c']]],
+  ['svpwm_5fgenerate_5falpha_5fbeta_22',['svpwm_generate_alpha_beta',['../group__SVPWM__Utils.html#ga41b2a2baad4860642921e64a9d4e4dd2',1,'svpwm_generate_alpha_beta(float v_alpha, float v_beta, float v_bus, float *duty_A, float *duty_B, float *duty_C):&#160;svpwm.c'],['../group__SVPWM__Utils.html#ga41b2a2baad4860642921e64a9d4e4dd2',1,'svpwm_generate_alpha_beta(float v_alpha, float v_beta, float v_bus, float *duty_A, float *duty_B, float *duty_C):&#160;svpwm.c']]],
+  ['svpwm_5fmax_5flinear_5fmagnitude_23',['SVPWM_MAX_LINEAR_MAGNITUDE',['../group__SVPWM__Utils.html#gaef772ef32f1dead1929c0e16398a115e',1,'svpwm.h']]],
+  ['system_20parameters_24',['Control System Parameters',['../md_math.html#autotoc_md37',1,'']]]
+];
