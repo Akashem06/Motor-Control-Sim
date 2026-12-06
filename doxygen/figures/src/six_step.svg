@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="590" viewBox="0 0 720 590" role="img" aria-label="Six step commutation over one electrical revolution. Each 60 degree step drives one phase high, one low and leaves the third floating. Hall codes 011, 001, 101, 100, 110, 010 select steps 0 to 5. The floating phase back EMF ramps through zero in the middle of its step">
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Gloock&amp;family=Spectral:wght@400&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap");
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .label { font-family: {{font-body}}; font-size: 16px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .step  { font-family: {{font-mono}}; font-size: 14px; font-weight: 500; fill: {{accent}}; }
+    .grid  { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .hall  { fill: none; stroke: {{ink-soft}}; stroke-width: 1.5; stroke-linejoin: round; }
+    .pa    { fill: none; stroke: {{data-1}}; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .pb    { fill: none; stroke: {{data-2}}; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .pc    { fill: none; stroke: {{data-3}}; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .float { stroke-dasharray: 5 4; }
+    .zc    { fill: {{paper}}; stroke: {{highlight}}; stroke-width: 2; }
+    .lg    { fill: none; stroke: {{ink-soft}}; stroke-width: 2.5; }
+  </style>
+  <rect width="720" height="590" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 2</text>
+  <text class="title" x="40" y="66">Six steps per electrical revolution</text>
+
+  <!-- Sector grid, 60 electrical degrees per column -->
+  <path class="grid" d="M140,92 V490 M230,92 V490 M320,92 V490 M410,92 V490 M500,92 V490 M590,92 V490 M680,92 V490"/>
+
+  <!-- Step number and hall code per sector -->
+  <text class="note" x="40" y="110">step</text>
+  <text class="step" x="185" y="110" text-anchor="middle">0</text>
+  <text class="step" x="275" y="110" text-anchor="middle">1</text>
+  <text class="step" x="365" y="110" text-anchor="middle">2</text>
+  <text class="step" x="455" y="110" text-anchor="middle">3</text>
+  <text class="step" x="545" y="110" text-anchor="middle">4</text>
+  <text class="step" x="635" y="110" text-anchor="middle">5</text>
+
+  <text class="note" x="40" y="130">drives</text>
+  <text class="note" x="185" y="130" text-anchor="middle">A+ B-</text>
+  <text class="note" x="275" y="130" text-anchor="middle">A+ C-</text>
+  <text class="note" x="365" y="130" text-anchor="middle">B+ C-</text>
+  <text class="note" x="455" y="130" text-anchor="middle">B+ A-</text>
+  <text class="note" x="545" y="130" text-anchor="middle">C+ A-</text>
+  <text class="note" x="635" y="130" text-anchor="middle">C+ B-</text>
+
+  <text class="note" x="40" y="150">halls</text>
+  <text class="note" x="185" y="150" text-anchor="middle">011</text>
+  <text class="note" x="275" y="150" text-anchor="middle">001</text>
+  <text class="note" x="365" y="150" text-anchor="middle">101</text>
+  <text class="note" x="455" y="150" text-anchor="middle">100</text>
+  <text class="note" x="545" y="150" text-anchor="middle">110</text>
+  <text class="note" x="635" y="150" text-anchor="middle">010</text>
+
+  <!-- Hall sensors, high is 1 -->
+  <text class="note" x="40" y="184">hall A</text>
+  <path class="hall" d="M140,190 H320 V166 H590 V190 H680"/>
+  <text class="note" x="40" y="220">hall B</text>
+  <path class="hall" d="M140,202 H230 V226 H500 V202 H680"/>
+  <text class="note" x="40" y="256">hall C</text>
+  <path class="hall" d="M140,238 H410 V262 H680"/>
+
+  <!-- Phase drive, top is high side on, bottom is low side on, dashed is floating -->
+  <text class="label" x="40" y="320">Phase A</text>
+  <path class="pa" d="M140,295 H320"/>
+  <path class="pa float" d="M320,295 L410,345"/>
+  <path class="pa" d="M410,345 H590"/>
+  <path class="pa float" d="M590,345 L680,295"/>
+  <circle class="zc" cx="365" cy="320" r="5"/>
+  <circle class="zc" cx="635" cy="320" r="5"/>
+
+  <text class="label" x="40" y="390">Phase B</text>
+  <path class="pb" d="M140,415 H230"/>
+  <path class="pb float" d="M230,415 L320,365"/>
+  <path class="pb" d="M320,365 H500"/>
+  <path class="pb float" d="M500,365 L590,415"/>
+  <path class="pb" d="M590,415 H680"/>
+  <circle class="zc" cx="275" cy="390" r="5"/>
+  <circle class="zc" cx="545" cy="390" r="5"/>
+
+  <text class="label" x="40" y="460">Phase C</text>
+  <path class="pc float" d="M140,435 L230,485"/>
+  <path class="pc" d="M230,485 H410"/>
+  <path class="pc float" d="M410,485 L500,435"/>
+  <path class="pc" d="M500,435 H680"/>
+  <circle class="zc" cx="185" cy="460" r="5"/>
+  <circle class="zc" cx="455" cy="460" r="5"/>
+
+  <!-- Electrical angle axis -->
+  <text class="note" x="140" y="510" text-anchor="middle">0°</text>
+  <text class="note" x="230" y="510" text-anchor="middle">60°</text>
+  <text class="note" x="320" y="510" text-anchor="middle">120°</text>
+  <text class="note" x="410" y="510" text-anchor="middle">180°</text>
+  <text class="note" x="500" y="510" text-anchor="middle">240°</text>
+  <text class="note" x="590" y="510" text-anchor="middle">300°</text>
+  <text class="note" x="680" y="510" text-anchor="end">360°</text>
+  <text class="note" x="680" y="530" text-anchor="end">electrical angle, forward</text>
+
+  <!-- Legend -->
+  <line class="lg" x1="40" y1="560" x2="76" y2="560"/>
+  <text class="note" x="86" y="565">driven high or low</text>
+  <line class="lg float" x1="260" y1="560" x2="296" y2="560"/>
+  <text class="note" x="306" y="565">floating, back EMF</text>
+  <circle class="zc" cx="490" cy="560" r="5"/>
+  <text class="note" x="504" y="565">zero crossing</text>
+</svg>

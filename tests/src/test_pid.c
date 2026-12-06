@@ -8,6 +8,7 @@
  *******************************************************************************************************************************/
 
 /* Standard library Headers */
+#include <math.h>
 
 /* Inter-component Headers */
 #include "pid.h"
@@ -286,6 +287,60 @@ void test_pid_changing_setpoint() {
   TEST_ASSERT_TRUE(output > first_output);
 }
 
+void test_pid_saturation_without_ki() {
+  /* The old anti-windup divided by ki, so a saturated P-only loop produced NaN */
+  struct PidConfig_t config = { .kp = 10.0f, .ki = 0.0f, .kd = 0.0f, .output_max = 1.0f, .output_min = -1.0f, .derivative_ema_alpha = 1.0f };
+  struct PidController_t pid;
+  pid_init(&pid, &config);
+
+  float output = pid_update(&pid, 10.0f, 0.0f, 0.001f);
+  TEST_ASSERT_FALSE(isnan(output));
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 1.0f, output);
+  TEST_ASSERT_FALSE(isnan(pid.integral));
+}
+
+void test_pid_windup_recovery() {
+  struct PidConfig_t config = { .kp = 0.0f, .ki = 1.0f, .kd = 0.0f, .output_max = 10.0f, .output_min = -10.0f, .derivative_ema_alpha = 1.0f };
+  struct PidController_t pid;
+  pid_init(&pid, &config);
+
+  /* Hold a big error for a long time while saturated */
+  for (int i = 0; i < 100; i++) {
+    pid_update(&pid, 100.0f, 0.0f, 1.0f);
+  }
+  TEST_ASSERT_TRUE(pid.integral <= config.output_max + 1e-3f);
+
+  /* Once the error flips the output must leave saturation right away, not after unwinding 100 steps */
+  float output = 0.0f;
+  for (int i = 0; i < 3; i++) {
+    output = pid_update(&pid, -10.0f, 0.0f, 1.0f);
+  }
+  TEST_ASSERT_TRUE(output < config.output_max);
+}
+
+void test_pid_no_derivative_kick_on_setpoint_step() {
+  struct PidConfig_t config = { .kp = 0.0f, .ki = 0.0f, .kd = 1.0f, .output_max = 100.0f, .output_min = -100.0f, .derivative_ema_alpha = 1.0f };
+  struct PidController_t pid;
+  pid_init(&pid, &config);
+
+  pid_update(&pid, 0.0f, 5.0f, 0.1f);
+
+  /* Setpoint jumps but the measurement holds, derivative on measurement stays 0 */
+  float output = pid_update(&pid, 50.0f, 5.0f, 0.1f);
+  TEST_ASSERT_FLOAT_WITHIN(1e-6f, 0.0f, output);
+}
+
+void test_pid_derivative_runs_on_zero_crossing_error() {
+  struct PidConfig_t config = { .kp = 0.0f, .ki = 0.0f, .kd = 1.0f, .output_max = 100.0f, .output_min = -100.0f, .derivative_ema_alpha = 1.0f };
+  struct PidController_t pid;
+  pid_init(&pid, &config);
+
+  /* First error is exactly 0, the old code then skipped the derivative on the next update */
+  pid_update(&pid, 10.0f, 10.0f, 0.1f);
+  float output = pid_update(&pid, 10.0f, 9.0f, 0.1f);
+  TEST_ASSERT_FLOAT_WITHIN(0.01f, 10.0f, output);
+}
+
 void run_pid_tests() {
   RUN_TEST(test_pid_init);
   RUN_TEST(test_pid_invalid_config);
@@ -302,4 +357,8 @@ void run_pid_tests() {
   RUN_TEST(test_pid_zero_delta_time);
   RUN_TEST(test_pid_large_delta_time);
   RUN_TEST(test_pid_changing_setpoint);
+  RUN_TEST(test_pid_saturation_without_ki);
+  RUN_TEST(test_pid_windup_recovery);
+  RUN_TEST(test_pid_no_derivative_kick_on_setpoint_step);
+  RUN_TEST(test_pid_derivative_runs_on_zero_crossing_error);
 }

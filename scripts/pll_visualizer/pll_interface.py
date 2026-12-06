@@ -1,24 +1,26 @@
 import ctypes
 from pathlib import Path
 
+# Field order must match struct PLLConfig_t in utils/inc/pll.h
 class PLLConfig(ctypes.Structure):
     _fields_ = [
         ("kp", ctypes.c_float),
         ("ki", ctypes.c_float),
         ("max_omega", ctypes.c_float),
-        ("enable_filtering", ctypes.c_bool),
         ("filter_alpha", ctypes.c_float),
+        ("enable_filtering", ctypes.c_bool),
     ]
 
 
+# Field order must match struct PLLState_t in utils/inc/pll.h
 class PLLState(ctypes.Structure):
     _fields_ = [
+        ("integrator", ctypes.c_float),
+        ("prev_error", ctypes.c_float),
         ("theta", ctypes.c_float),
         ("omega", ctypes.c_float),
-        ("integrator", ctypes.c_float),
         ("max_error", ctypes.c_float),
         ("is_converged", ctypes.c_bool),
-        ("prev_error", ctypes.c_float),
         ("cfg", ctypes.POINTER(PLLConfig))
     ]
 

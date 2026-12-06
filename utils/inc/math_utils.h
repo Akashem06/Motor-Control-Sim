@@ -47,33 +47,19 @@
 float clamp(float value, float min, float max);
 
 /**
- * @brief   Returns the minimum float value between two provided values
- * @param   value_1 First float to compare with
- * @param   value_2 Second float to compare with
- * @return  Minimum float value of the two parameters
- */
-float fminf(float value_1, float value_2);
-
-/**
- * @brief   Returns the absolute valued float
- * @param   x Value subject to an absolute value operation
- * @return  Absolute value version of x
- */
-float fabsf(float x);
-
-/**
- * @brief   Returns the square root of a float
- * @param   x Value subject to a square root operation
- * @return  Square root of x
- */
-float sqrtf(float x);
-
-/**
  * @brief   Normalize angle into [0, 2π)
+ * @details Bounded time for any finite input, unlike repeated subtraction
  * @param   angle Input angle (radians)
  * @return  Normalized angle (radians)
  */
 float normalize_angle(float angle);
+
+/**
+ * @brief   Wrap an angle difference into [-π, π)
+ * @param   angle Input angle (radians)
+ * @return  Wrapped angle (radians)
+ */
+float wrap_angle_pm_pi(float angle);
 
 /**
  * @brief   Convert mechanical angle to electrical angle

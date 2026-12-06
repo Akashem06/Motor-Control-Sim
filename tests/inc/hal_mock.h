@@ -1,3 +1,5 @@
+#pragma once
+
 /*******************************************************************************************************************************
  * @file   hal_mock.h
  *
@@ -27,7 +29,7 @@ void hal_mock_reset();
 
 void hal_mock_set_test_micros(uint32_t micros);
 
-uint16_t *hal_mock_get_test_pwm_duty_cycles();
+float *hal_mock_get_test_pwm_duty_cycles(void);
 
 uint8_t *hal_mock_get_test_gpio_states();
 
@@ -38,5 +40,11 @@ float *hal_mock_get_test_phase_currents();
 void hal_mock_set_test_phase_voltage(MotorPhase_t phase, float voltage);
 
 void hal_mock_set_test_phase_current(MotorPhase_t phase, float current);
+
+void hal_mock_set_test_hall_state(uint8_t hall_state);
+
+void hal_mock_set_test_dc_voltage(float voltage);
+
+void hal_mock_set_test_encoder(float position, float velocity);
 
 /** @} */

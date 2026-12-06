@@ -8,6 +8,7 @@
  *******************************************************************************************************************************/
 
 /* Standard library Headers */
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 
@@ -24,10 +25,11 @@ UtilsError_t svpwm_generate(float theta_e, float vref_mag, float *duty_A, float 
 
   theta_e = normalize_angle(theta_e);
 
-  if (vref_mag > 1.0f) vref_mag = 1.0f;
-  if (vref_mag < 0.0f) vref_mag = 0.0f;
+  /* Past the inscribed circle T1 + T2 exceeds 1 and T0 goes negative */
+  vref_mag = clamp(vref_mag, 0.0f, SVPWM_MAX_LINEAR_MAGNITUDE);
 
-  uint8_t sector_num = (uint8_t)(theta_e / MATH_PI_OVER_3);     /**< Sector number */
+  uint8_t sector_num = (uint8_t)(theta_e / MATH_PI_OVER_3); /**< Sector number */
+  if (sector_num > 5U) sector_num = 5U;                     /* Float rounding just below 2π */
   float sector_theta = theta_e - (sector_num * MATH_PI_OVER_3); /**< Angle within the sector */
 
   float sin_a, cos_a;
@@ -109,4 +111,16 @@ UtilsError_t svpwm_generate(float theta_e, float vref_mag, float *duty_A, float 
   *duty_C = Tc;
 
   return UTILS_OK;
+}
+
+UtilsError_t svpwm_generate_alpha_beta(float v_alpha, float v_beta, float v_bus, float *duty_A, float *duty_B, float *duty_C) {
+  if (duty_A == NULL || duty_B == NULL || duty_C == NULL || !(v_bus > 0.0f)) {
+    return UTILS_INVALID_ARGS;
+  }
+
+  /* Normalize to the active vector length (2/3 * Vdc), svpwm_generate clamps the magnitude */
+  float vref_mag = sqrtf((v_alpha * v_alpha) + (v_beta * v_beta)) / ((2.0f / 3.0f) * v_bus);
+  float theta = atan2f(v_beta, v_alpha);
+
+  return svpwm_generate(theta, vref_mag, duty_A, duty_B, duty_C);
 }

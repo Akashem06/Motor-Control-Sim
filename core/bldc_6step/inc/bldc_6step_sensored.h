@@ -32,8 +32,8 @@ struct BLDC6StepSensoredData_t {
   uint8_t last_hall_state;        /**< Last read Hall sensor state */
   uint32_t last_commutation_time; /**< Timestamp of the last commutation (microseconds) */
   uint32_t commutation_period;    /**< Estimated time for one 60-degree commutation step (microseconds) */
-  float estimated_speed;          /**< Estimated motor speed (RPM) */
-  BLDC6StepMotorMode_t mode;      /**< Current motor operational mode */
+  float estimated_speed;          /**< Estimated mechanical speed (rad/s) */
+  MotorMode_t mode;               /**< Current motor operational mode */
 };
 
 /**

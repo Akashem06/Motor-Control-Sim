@@ -16,53 +16,61 @@
 #include "math_utils.h"
 #include "pid.h"
 
-void pid_init(struct PidController_t *pid, struct PidConfig_t *config) {
-  if (pid == NULL || config == NULL) {
+void pid_init(struct PidController_t *pid, const struct PidConfig_t *config) {
+  if (pid == NULL) {
     return;
   }
 
   pid->config = config;
+  pid_reset(pid);
+
+  /* A NULL config leaves the controller unusable, pid_update then returns 0 */
+  pid->is_initialized = (config != NULL);
+}
+
+void pid_reset(struct PidController_t *pid) {
+  if (pid == NULL) {
+    return;
+  }
 
   pid->integral = 0.0f;
   pid->prev_error = 0.0f;
+  pid->prev_measurement = 0.0f;
   pid->prev_derivative = 0.0f;
-  pid->is_initialized = true;
+  pid->has_prev_sample = false;
 }
 
 float pid_update(struct PidController_t *pid, float set_point, float measurement, float delta_time) {
-  if (pid == NULL || pid->is_initialized == false) {
+  if (pid == NULL || pid->is_initialized == false || pid->config == NULL) {
     return 0.0f;
   }
 
+  const struct PidConfig_t *config = pid->config;
   float error = set_point - measurement;
 
-  /* Trapezoidal rule integral */
-  pid->integral = pid->integral + (0.5f * delta_time) * (error + pid->prev_error);
-
-  /* IIR Low pass filter */
+  /* Derivative on measurement, d(error)/dt = -d(measurement)/dt while the setpoint is constant */
   float derivative = 0.0f;
-
-  /* Only calculate if time is not 0 and previous error is a valid value */
-  if (delta_time > 0.0f && pid->prev_error != 0.0f) {
-    derivative = (error - pid->prev_error) / delta_time;
-    derivative = (pid->config->derivative_ema_alpha * derivative) + ((1.0f - pid->config->derivative_ema_alpha) * pid->prev_derivative);
+  if (delta_time > 0.0f && pid->has_prev_sample) {
+    float raw_derivative = -(measurement - pid->prev_measurement) / delta_time;
+    derivative = (config->derivative_ema_alpha * raw_derivative) + ((1.0f - config->derivative_ema_alpha) * pid->prev_derivative);
     pid->prev_derivative = derivative;
   }
 
-  pid->prev_error = error;
+  /* Trapezoidal rule integral */
+  float integral_step = config->ki * (0.5f * delta_time) * (error + pid->prev_error);
 
-  float output = (pid->config->kp * error) + (pid->config->ki * pid->integral) + (pid->config->kd * derivative);
+  float unclamped = (config->kp * error) + (pid->integral + integral_step) + (config->kd * derivative);
+  float output = clamp(unclamped, config->output_min, config->output_max);
 
-  /* Integral windup */
-  if (output > pid->config->output_max) {
-    /* Saturation has occurred, prevent further integration */
-    pid->integral -= (output - pid->config->output_max) / pid->config->ki;
-    output = pid->config->output_max;
-  } else if (output < pid->config->output_min) {
-    /* Saturation has occurred, prevent further integration */
-    pid->integral -= (pid->config->output_min - output) / pid->config->ki;
-    output = pid->config->output_min;
+  /* Conditional integration, skip the step if it would push further into saturation */
+  bool winding_up = (unclamped > config->output_max && integral_step > 0.0f) || (unclamped < config->output_min && integral_step < 0.0f);
+  if (!winding_up) {
+    pid->integral += integral_step;
   }
+
+  pid->prev_error = error;
+  pid->prev_measurement = measurement;
+  pid->has_prev_sample = true;
 
   return output;
 }

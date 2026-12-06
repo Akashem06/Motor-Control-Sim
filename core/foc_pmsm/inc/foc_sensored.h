@@ -3,7 +3,7 @@
 /*******************************************************************************************************************************
  * @file   foc_sensored.h
  *
- * @brief  Header file for the sensored BLDC driver
+ * @brief  Header file for the sensored FOC PMSM driver
  *
  * @date   2025-02-07
  * @author Aryan Kashem
@@ -16,7 +16,6 @@
 /* Inter-component Headers */
 
 /* Intra-component Headers */
-#include "foc_common.h"
 #include "foc_field_weakening.h"
 #include "motor.h"
 
@@ -50,23 +49,26 @@ struct FOCSensoredData_t {
   float electrical_angle; /**< Electrical angle [rad] */
   float id;               /**< D-axis current [A] */
   float iq;               /**< Q-axis current [A] */
-  float vd;               /**< D-axis voltage command */
-  float vq;               /**< Q-axis voltage command */
+  float vd;               /**< D-axis voltage command [V] */
+  float vq;               /**< Q-axis voltage command [V] */
+  float v_alpha;          /**< α-axis voltage command after inverse Park [V] */
+  float v_beta;           /**< β-axis voltage command after inverse Park [V] */
 
   struct PidConfig_t current_d_pid_config; /**< D-axis current PID Configuration */
   struct PidConfig_t current_q_pid_config; /**< Q-axis current PID Configuration */
   struct PidController_t current_d;        /**< D-axis current PID controller */
   struct PidController_t current_q;        /**< Q-axis current PID controller */
 
-  struct FieldWeakeningConfig_t field_weakening_config;
-  struct FieldWeakeningState_t field_weakening_state;
+  struct FieldWeakeningConfig_t field_weakening_config; /**< Field weakening configuration */
+  struct FieldWeakeningState_t field_weakening_state;   /**< Field weakening state */
 
-  FOCMotorMode_t mode;
+  MotorMode_t mode; /**< Current motor operational mode */
 };
 
 /**
  * @brief   Initializes and registers the sensored FOC driver functions
  *          into the provided Motor_t structure
+ * @details The encoder must read 0 rad when the rotor d-axis is aligned with phase A
  * @param   motor Pointer to the Motor_t structure to be populated
  */
 void foc_sensored_create_driver(struct Motor_t *motor);

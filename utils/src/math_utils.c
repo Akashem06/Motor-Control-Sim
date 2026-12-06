@@ -8,7 +8,7 @@
  *******************************************************************************************************************************/
 
 /* Standard library Headers */
-#include <math.h>  // To be removed for embedded applications
+#include <math.h>
 
 /* Inter-component Headers */
 
@@ -25,41 +25,17 @@ float clamp(float value, float min, float max) {
   }
 }
 
-float fminf(float value_1, float value_2) {
-  return value_1 < value_2 ? value_1 : value_2;
-}
-
 float normalize_angle(float angle) {
-  while (angle >= MATH_TWO_PI) angle -= MATH_TWO_PI;
-  while (angle < 0.0f) angle += MATH_TWO_PI;
+  angle = fmodf(angle, MATH_TWO_PI);
+  if (angle < 0.0f) angle += MATH_TWO_PI;
+
+  /* A tiny negative input rounds up to exactly 2π after the add */
+  if (angle >= MATH_TWO_PI) angle = 0.0f;
   return angle;
 }
 
-float fabsf(float x) {
-    union {
-        float f;
-        uint32_t i;
-    } u;
-
-    u.f = x;
-    u.i &= 0x7FFFFFFFU; 
-
-    return u.f;
-}
-
-float sqrtf(float x) {
-    if (x < 0.0f) return -1.0f;
-    if (x == 0.0f) return 0.0f;
-
-    float guess = x / 2.0f;
-    float epsilon = 0.00001f;
-
-    // Newton-Raphson iteration
-    while ((guess * guess - x) > epsilon || (guess * guess - x) < -epsilon) {
-        guess = (guess + x / guess) * 0.5f;
-    }
-
-    return guess;
+float wrap_angle_pm_pi(float angle) {
+  return normalize_angle(angle + MATH_PI) - MATH_PI;
 }
 
 float mech_to_elec_angle(float mechanical_angle, uint8_t pole_pairs) {

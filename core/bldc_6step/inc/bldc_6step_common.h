@@ -44,20 +44,7 @@
 #define STARTUP_ACCELERATION_FACTOR 0.8f       // Acceleration factor for each step (smaller = faster)
 #define STARTUP_DUTY_INCREMENT_PER_STEP 0.05f  // PWM duty cycle increment per step during startup
 #define MAX_STALL_TIME_MS 500U                 // Maximum time without movement before stall detection
-
-/**
- * @brief   Motor mode definitions
- */
-typedef enum {
-  MOTOR_MODE_IDLE,       /**< Motor is in idle state (Just initialized) */
-  MOTOR_MODE_STOPPED,    /**< Motor is stopped */
-  MOTOR_MODE_ALIGNING,   /**< Initial rotor alignment phase */
-  MOTOR_MODE_OPEN_LOOP,  /**< Open-loop startup sequence */
-  MOTOR_MODE_TRANSITION, /**< Transition from open to closed loop */
-  MOTOR_MODE_RUNNING,    /**< Normal closed-loop operation */
-  MOTOR_MODE_BRAKING,    /**< Active braking */
-  MOTOR_MODE_ERROR       /**< Error state */
-} BLDC6StepMotorMode_t;
+#define SPEED_TIMEOUT_US 100000U               // No commutation for this long means the rotor is stopped
 
 /*******************************************************************************************************************************
  * Variables
@@ -86,16 +73,58 @@ void _6step_bldc_set_phase_outputs(const uint8_t commutation[NUM_COMMUTATION_STE
 MotorPhase_t _6step_bldc_determine_floating_phase(uint8_t step);
 
 /**
- * @brief   Determines the conducting currents by summing the 2 conducting phase currents
+ * @brief   Determines the high side and low side driven phases for a commutation step
+ * @param   step The current commutation step (0-5)
+ * @param   high_phase Output phase PWMed on its high side
+ * @param   low_phase Output phase held on its low side
+ */
+void _6step_bldc_get_driven_phases(uint8_t step, MotorPhase_t *high_phase, MotorPhase_t *low_phase);
+
+/**
+ * @brief   Determines the current through the two conducting phases
+ * @details Current enters the high side phase and leaves the low side phase, so i_high = -i_low.
+ *          Averaging (i_high - i_low) / 2 rejects common offset on the two sensors
  * @param   motor Pointer to the motor instance
  * @param   step The current commutation step (0-5)
- * @return  Calculated float value of the conducting current
+ * @return  Conducting current, positive when driving forward torque (A)
  */
-float _6step_bldc_get_conducting_current(struct Motor_t *motor, uint8_t step);
+float _6step_bldc_get_conducting_current(const struct Motor_t *motor, uint8_t step);
+
+/**
+ * @brief   Convert a 60 electrical degree commutation period to mechanical velocity
+ * @param   period_us Time for one commutation step (us)
+ * @param   pole_pairs Number of motor pole pairs
+ * @return  Mechanical velocity (rad/s), 0 if the period or pole pairs are 0
+ */
+float _6step_bldc_period_to_velocity(uint32_t period_us, uint8_t pole_pairs);
 
 /**
  * @brief   Sets all phase currents to 0 and stops all PWM output
  */
-void _6step_bldc_stop_pwm_output();
+void _6step_bldc_stop_pwm_output(void);
+
+/**
+ * @brief   Compute the PWM duty for the active control mode
+ * @param   motor Pointer to the motor instance
+ * @param   conducting_current Current through the driven phases (A)
+ * @param   delta_time Control loop time step (s)
+ * @return  Duty cycle clamped to 0.0 to 1.0
+ */
+float _6step_bldc_run_control(struct Motor_t *motor, float conducting_current, float delta_time);
+
+/** @brief  Set a voltage setpoint, clamped to max_voltage, and switch to voltage mode */
+MotorError_t _6step_bldc_set_voltage(struct Motor_t *motor, float voltage);
+
+/** @brief  Set a current setpoint, clamped to max_current, and switch to current mode */
+MotorError_t _6step_bldc_set_current(struct Motor_t *motor, float current);
+
+/** @brief  Set a velocity setpoint (rad/s), clamped to max_velocity, and switch to velocity mode */
+MotorError_t _6step_bldc_set_velocity(struct Motor_t *motor, float velocity);
+
+/** @brief  Set a position setpoint (rad) and switch to position mode */
+MotorError_t _6step_bldc_set_position(struct Motor_t *motor, float position);
+
+/** @brief  Set a torque setpoint (Nm), converted to current with the torque constant */
+MotorError_t _6step_bldc_set_torque(struct Motor_t *motor, float torque);
 
 /** @} */

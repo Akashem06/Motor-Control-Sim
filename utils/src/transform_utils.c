@@ -33,7 +33,8 @@ UtilsError_t clarke_transform_3phase(float ia, float ib, float ic, float *alpha,
     return UTILS_INVALID_ARGS;
   }
 
-  *alpha = ia;
+  /* Amplitude invariant, does not assume ia + ib + ic = 0 */
+  *alpha = ((2.0f * ia) - ib - ic) / 3.0f;
   *beta = (INV_SQRT3) * (ib - ic);
 
   return UTILS_OK;

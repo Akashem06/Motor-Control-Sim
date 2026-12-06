@@ -13,19 +13,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Doxygen 1.9.5
+      - name: Install Doxygen 1.18.0
         run: |
-          wget -q https://www.doxygen.nl/files/doxygen-1.9.5.linux.bin.tar.gz
-          tar -xzf doxygen-1.9.5.linux.bin.tar.gz
-          cd doxygen-1.9.5
-          sudo make install
+          wget -q https://www.doxygen.nl/files/doxygen-1.18.0.linux.bin.tar.gz
+          tar -xzf doxygen-1.18.0.linux.bin.tar.gz
+          sudo cp doxygen-1.18.0/bin/doxygen /usr/local/bin/
 
       - name: Install Graphviz
         run: sudo apt-get install -y graphviz
 
+      - name: Render figures
+        run: python3 doxygen/figures/render_figures.py
+
       - name: Generate Doxygen Documentation
         run: |
-          doxygen --version  # Verify version
+          doxygen --version
           doxygen doxygen/Doxyfile
 
       - name: Deploy to GitHub Pages

@@ -9,7 +9,6 @@
 
 /* Standard library Headers */
 #include <stddef.h>
-#include <stdio.h>
 
 /* Inter-component Headers */
 #include "hal.h"
@@ -23,10 +22,9 @@
  *******************************************************************************************************************************/
 
 #define MIN_COMMUTATION_PERIOD_US 10U    /**< Minimum time between commutations (100kHz max) */
-#define MAX_COMMUTATION_PERIOD_US 50000U /**< Maximum time between commutations (20Hz min) */
-#define BEMF_FILTER_ALPHA_MIN 0.0f       /**< Back-EMF filter minimum alpha */
-#define BEMF_FILTER_ALPHA_MAX 1.0f       /**< Back-EMF filter maximum alpha */
-#define ZERO_CROSSING_HYSTERSIS 0.5f     /**< Hysteresis value for zero crossing in Volts(V) */
+#define MAX_COMMUTATION_PERIOD_US 50000U /**< No zero crossing for this long means sync is lost (20Hz min) */
+#define ZERO_CROSSING_HYSTERESIS 0.5f    /**< Hysteresis value for zero crossing in Volts(V) */
+#define BLANKING_DIVISOR 4U              /**< Ignore zero crossings for period / 4 after commutation, while the demagnetization spike decays */
 
 /*******************************************************************************************************************************
  * Private Variables
@@ -54,53 +52,53 @@ static const float s_startup_acceleration_lookup[DEFAULT_STARTUP_STEPS] = {
  *******************************************************************************************************************************/
 
 static bool _6step_sensorless_has_zero_crossed(float bemf_value, float threshold, ZeroCrossingState_t zc_state) {
-  /* If the back-emf value has risen past the Back-EMF threshold, and the zero crossing is rising */
-  /* Or if the back-emf value has fallen below the Back-EMF threshold, and the zero crossing is
-   * falling */
-  if (zc_state == ZC_STATE_RISING && bemf_value > (threshold + ZERO_CROSSING_HYSTERSIS)) {
+  /* Rising edge must pass above the threshold, falling edge below its negative, so noise near 0 does not trigger */
+  if (zc_state == ZC_STATE_RISING && bemf_value > (threshold + ZERO_CROSSING_HYSTERESIS)) {
     return true;
-  } else if (zc_state == ZC_STATE_FALLING && bemf_value < -(threshold + ZERO_CROSSING_HYSTERSIS)) {
+  } else if (zc_state == ZC_STATE_FALLING && bemf_value < -(threshold + ZERO_CROSSING_HYSTERESIS)) {
     return true;
   }
   return false;
 }
 
-static ZeroCrossingState_t _6step_sensorless_update_zc_state(ZeroCrossingState_t current_state) {
-  /* In trapezoidal commutation of a BLDC motor, the zero crossing flips between rising and falling
-   * edge */
-  return (current_state == ZC_STATE_RISING) ? ZC_STATE_FALLING : ZC_STATE_RISING;
+static ZeroCrossingState_t _6step_sensorless_expected_edge(uint8_t step, bool direction) {
+  /*
+   * Forward through AB, AC, BC, BA, CA, CB the floating phase BEMF goes C falling, B rising, A falling, C rising, B falling, A rising
+   * So even steps fall and odd steps rise. Spinning backwards flips every edge
+   */
+  bool rising = ((step % 2U) == 1U);
+  if (!direction) {
+    rising = !rising;
+  }
+  return rising ? ZC_STATE_RISING : ZC_STATE_FALLING;
 }
 
-static uint32_t _6step_sensorless_calculate_startup_period(struct Motor_t *motor, uint8_t step) {
-  if (motor == NULL || step >= DEFAULT_STARTUP_STEPS) {
+static uint8_t _6step_sensorless_next_step(uint8_t step, bool direction) {
+  return (uint8_t)((step + (direction ? 1U : (NUM_COMMUTATION_STEPS - 1U))) % NUM_COMMUTATION_STEPS);
+}
+
+/* Apply a new commutation step and reset the zero crossing tracking for the new floating phase */
+static void _6step_sensorless_apply_step(struct BLDC6StepSensorlessData_t *bldc_data, uint8_t step, uint32_t now) {
+  bldc_data->step = step;
+  bldc_data->zc_state = _6step_sensorless_expected_edge(step, bldc_data->direction);
+  bldc_data->last_commutation_time = now;
+  bldc_data->commutation_pending = false;
+  bldc_data->bemf_filter_seeded = false;
+  _6step_bldc_set_phase_outputs(bldc_6step_commutation_table[step], bldc_data->pwm_duty);
+}
+
+static uint32_t _6step_sensorless_calculate_startup_period(uint8_t step) {
+  if (step >= DEFAULT_STARTUP_STEPS) {
     return STARTUP_MIN_PERIOD_US;
   }
 
-  /* Calculate period with exponential decrease (faster acceleration) */
-  float exponent = s_startup_acceleration_lookup[step];
-
-  /* Interpolate between min and max period */
-  uint32_t period = (uint32_t)(STARTUP_MIN_PERIOD_US * exponent);
-
-  /* Ensure we don't exceed the limits */
-  if (period < STARTUP_MAX_PERIOD_US) {
-    period = STARTUP_MAX_PERIOD_US;
-  }
-
-  return period;
+  /* Exponential decrease of the period (faster acceleration), floored at the fastest startup period */
+  uint32_t period = (uint32_t)(STARTUP_MIN_PERIOD_US * s_startup_acceleration_lookup[step]);
+  return (period < STARTUP_MAX_PERIOD_US) ? STARTUP_MAX_PERIOD_US : period;
 }
 
-static float _6step_sensorless_calculate_startup_duty(struct Motor_t *motor, uint8_t step) {
-  float duty = DEFAULT_STARTUP_DUTY + (step * STARTUP_DUTY_INCREMENT_PER_STEP);
-
-  /* Cap at max duty cycle */
-  if (duty > motor->config->current_pid_config.output_max) {
-    duty = motor->config->current_pid_config.output_max;
-  } else if (duty < motor->config->current_pid_config.output_min) {
-    duty = motor->config->current_pid_config.output_min;
-  }
-
-  return duty;
+static float _6step_sensorless_calculate_startup_duty(uint8_t step) {
+  return clamp(DEFAULT_STARTUP_DUTY + (step * STARTUP_DUTY_INCREMENT_PER_STEP), 0.0f, 1.0f);
 }
 
 static MotorError_t _6step_sensorless_startup_sequence(struct Motor_t *motor) {
@@ -109,54 +107,39 @@ static MotorError_t _6step_sensorless_startup_sequence(struct Motor_t *motor) {
   }
 
   struct BLDC6StepSensorlessData_t *bldc_data = (struct BLDC6StepSensorlessData_t *)motor->private_data;
-  uint32_t start_time = hal_get_micros();
 
-  /* Step 1: Initial alignment phase */
+  /* Step 1, hold one vector so the rotor settles at a known position */
   bldc_data->mode = MOTOR_MODE_ALIGNING;
-  bldc_data->step = 0;
   bldc_data->pwm_duty = DEFAULT_STARTUP_DUTY;
-  _6step_bldc_set_phase_outputs(bldc_6step_commutation_table[bldc_data->step], bldc_data->pwm_duty);
+  _6step_sensorless_apply_step(bldc_data, 0U, hal_get_micros());
   hal_delay_ms(DEFAULT_ALIGNMENT_TIME_MS);
 
-  /* Step 2: Open-loop acceleration phase */
+  /* Step 2, open-loop acceleration. BEMF is too small to detect, so the speed is whatever we force */
   bldc_data->mode = MOTOR_MODE_OPEN_LOOP;
-  for (uint8_t i = 0; i < DEFAULT_STARTUP_STEPS; i++) {
-    /* Calculate next commutation time and duty based on acceleration */
-    uint32_t commutation_period = _6step_sensorless_calculate_startup_period(motor, i);
-    bldc_data->pwm_duty = _6step_sensorless_calculate_startup_duty(motor, i);
+  uint32_t commutation_period = STARTUP_MIN_PERIOD_US;
+  for (uint8_t i = 0U; i < DEFAULT_STARTUP_STEPS; i++) {
+    commutation_period = _6step_sensorless_calculate_startup_period(i);
+    bldc_data->pwm_duty = _6step_sensorless_calculate_startup_duty(i);
 
-    /* Next commutation step */
-    bldc_data->step = (bldc_data->step + (bldc_data->direction ? 1 : NUM_COMMUTATION_STEPS - 1)) % NUM_COMMUTATION_STEPS;
-    _6step_bldc_set_phase_outputs(bldc_6step_commutation_table[bldc_data->step], bldc_data->pwm_duty);
-
-    /* Wait for calculated time */
+    _6step_sensorless_apply_step(bldc_data, _6step_sensorless_next_step(bldc_data->step, bldc_data->direction), hal_get_micros());
     hal_delay_us(commutation_period);
-
-    /* Check for stall condition */
-    if ((hal_get_micros() - start_time) > (MAX_STALL_TIME_MS * 1000U)) {
-      if (bldc_data->estimated_speed < motor->config->min_startup_speed) {
-        // bldc_emergency_stop(motor); // TODO
-        bldc_data->mode = MOTOR_MODE_ERROR;
-        return MOTOR_INIT_ERROR;
-      }
-    }
   }
 
-  /* Step 3: Transition to closed-loop */
+  /* Step 3, hand over to zero crossing detection, seeded with the last forced period */
   bldc_data->mode = MOTOR_MODE_TRANSITION;
+  uint32_t now = hal_get_micros();
+  bldc_data->commutation_period = commutation_period;
+  bldc_data->last_zc_time = now - (commutation_period / 2U);
+  bldc_data->estimated_speed = _6step_bldc_period_to_velocity(commutation_period, motor->config->pole_pairs);
+  _6step_sensorless_apply_step(bldc_data, _6step_sensorless_next_step(bldc_data->step, bldc_data->direction), now);
 
-  /* Pre-calculate expected zero-crossing time based on last open-loop timing */
-  bldc_data->last_zc_time = hal_get_micros();
-  bldc_data->commutation_period = _6step_sensorless_calculate_startup_period(motor, DEFAULT_STARTUP_STEPS - 1);
-
-  /* Initialize BEMF filters with expected values to ensure smoother transition */
-  for (MotorPhase_t phase = MOTOR_PHASE_A; phase < NUM_MOTOR_PHASES; phase++) {
-    bldc_data->bemf_filtered[phase] = 0.0f;
+  if (bldc_data->estimated_speed < motor->config->min_startup_speed) {
+    bldc_data->mode = MOTOR_MODE_ERROR;
+    _6step_bldc_stop_pwm_output();
+    return MOTOR_INIT_ERROR;
   }
 
-  /* Now fully running in closed-loop mode */
   bldc_data->mode = MOTOR_MODE_RUNNING;
-
   return MOTOR_OK;
 }
 
@@ -171,13 +154,16 @@ static MotorError_t _6step_sensorless_init(struct Motor_t *motor, struct MotorCo
 
   motor->config = config;
   motor->private_data = &s_6step_sensorless_data;
+  motor->control_mode = config->control_mode;
 
   s_6step_sensorless_data.step = 0U;
   s_6step_sensorless_data.direction = true;
-  s_6step_sensorless_data.pwm_duty = 0U;
-  s_6step_sensorless_data.zc_state = ZC_STATE_RISING;
+  s_6step_sensorless_data.pwm_duty = 0.0f;
+  s_6step_sensorless_data.zc_state = ZC_STATE_FALLING;
   s_6step_sensorless_data.zc_threshold = 0.1f;
   s_6step_sensorless_data.bemf_filter_alpha = 0.1f;
+  s_6step_sensorless_data.bemf_filter_seeded = false;
+  s_6step_sensorless_data.commutation_pending = false;
   s_6step_sensorless_data.estimated_speed = 0.0f;
   s_6step_sensorless_data.commutation_period = MAX_COMMUTATION_PERIOD_US;
   s_6step_sensorless_data.mode = MOTOR_MODE_IDLE;
@@ -193,15 +179,16 @@ static MotorError_t _6step_sensorless_init(struct Motor_t *motor, struct MotorCo
 
   /* Initialize hardware */
   if (!hal_pwm_init(&config->pwm_config) || !hal_adc_init(&config->adc_config) || !hal_gpio_init()) {
+    s_6step_sensorless_data.mode = MOTOR_MODE_ERROR;
     return MOTOR_INIT_ERROR;
   }
 
-  /* Startup sequence */
   MotorError_t startup_res = _6step_sensorless_startup_sequence(motor);
   if (startup_res != MOTOR_OK) {
     return startup_res;
   }
 
+  motor->state.last_update_time = hal_get_micros();
   motor->state.is_initialized = true;
 
   return MOTOR_OK;
@@ -230,7 +217,6 @@ static MotorError_t _6step_sensorless_update_state(struct Motor_t *motor) {
 
   if (bldc_data->mode == MOTOR_MODE_STOPPED || bldc_data->mode == MOTOR_MODE_ERROR) {
     bldc_data->pwm_duty = 0.0f;
-
     _6step_bldc_stop_pwm_output();
     return MOTOR_OK;
   }
@@ -243,50 +229,40 @@ static MotorError_t _6step_sensorless_update_state(struct Motor_t *motor) {
   motor->state.temperature = hal_adc_get_temperature();
   motor->state.dc_voltage = hal_adc_get_dc_voltage();
 
-  uint32_t current_time = hal_get_micros();
-  float delta_time = (current_time - motor->state.last_update_time) / 1000000.0f;
-  motor->state.last_update_time = current_time;
+  float delta_time = motor_update_delta_time(motor);
 
-  /* Check for overvoltage or undervoltage */
-  for (MotorPhase_t phase = MOTOR_PHASE_A; phase < NUM_MOTOR_PHASES; phase++) {
-    if (motor->state.phase_voltages[phase] > motor->config->max_voltage) {
-      bldc_data->mode = MOTOR_MODE_ERROR;
-      return MOTOR_OVERVOLTAGE_ERROR;
-    } else if (motor->state.phase_currents[phase] > motor->config->max_current) {
-      bldc_data->mode = MOTOR_MODE_ERROR;
-      return MOTOR_OVERCURRENT_ERROR;
-    }
+  MotorError_t limit_res = motor_check_limits(motor);
+  if (limit_res != MOTOR_OK) {
+    bldc_data->mode = MOTOR_MODE_ERROR;
+    return limit_res;
   }
 
   MotorPhase_t floating_phase = _6step_bldc_determine_floating_phase(bldc_data->step);
+  MotorPhase_t high_phase = MOTOR_PHASE_A;
+  MotorPhase_t low_phase = MOTOR_PHASE_B;
+  _6step_bldc_get_driven_phases(bldc_data->step, &high_phase, &low_phase);
 
-  /* Sample BEMF on the floating phase */
-  bldc_data->bemf[floating_phase] = motor->state.phase_voltages[floating_phase];
+  /*
+   * The floating terminal sits on the star point plus its own BEMF, not on ground
+   * With ea + eb + ec = 0 the star point is (V_high + V_low) / 2 + e_float / 2, so
+   * V_float - (V_high + V_low) / 2 = 1.5 * e_float, which crosses zero exactly with the BEMF
+   */
+  float virtual_neutral = 0.5f * (motor->state.phase_voltages[high_phase] + motor->state.phase_voltages[low_phase]);
+  bldc_data->bemf[floating_phase] = motor->state.phase_voltages[floating_phase] - virtual_neutral;
 
-  /* Apply low-pass filter */
-  bldc_data->bemf_filtered[floating_phase] = (bldc_data->bemf_filter_alpha * bldc_data->bemf[floating_phase]) +
-                                             ((1.0f - bldc_data->bemf_filter_alpha) * bldc_data->bemf_filtered[floating_phase]);
-
-  switch (motor->config->control_mode) {
-    case CONTROL_MODE_TORQUE:
-    case CONTROL_MODE_CURRENT:
-      bldc_data->pwm_duty = pid_update(&motor->control.current, motor->setpoint.current, motor->state.phase_currents[floating_phase], delta_time);
-      break;
-    case CONTROL_MODE_VELOCITY:
-      bldc_data->pwm_duty = pid_update(&motor->control.velocity, motor->setpoint.velocity, bldc_data->estimated_speed, delta_time);
-      break;
-    case CONTROL_MODE_VOLTAGE:
-      bldc_data->pwm_duty = motor->setpoint.voltage / motor->config->max_voltage;
-      break;
-    case CONTROL_MODE_POSITION:
-      // TODO: Complete position control
-      break;
-    default:
-      break;
+  /* Seed the filter on the first sample after commutation, the old value belongs to a different step */
+  if (!bldc_data->bemf_filter_seeded) {
+    bldc_data->bemf_filtered[floating_phase] = bldc_data->bemf[floating_phase];
+    bldc_data->bemf_filter_seeded = true;
+  } else {
+    bldc_data->bemf_filtered[floating_phase] = (bldc_data->bemf_filter_alpha * bldc_data->bemf[floating_phase]) +
+                                               ((1.0f - bldc_data->bemf_filter_alpha) * bldc_data->bemf_filtered[floating_phase]);
   }
 
-  if (bldc_data->pwm_duty > 1.0f) bldc_data->pwm_duty = 1.0f;
-  if (bldc_data->pwm_duty < 0.0f) bldc_data->pwm_duty = 0.0f;
+  motor->state.velocity = bldc_data->estimated_speed;
+
+  float conducting_current = _6step_bldc_get_conducting_current(motor, bldc_data->step);
+  bldc_data->pwm_duty = _6step_bldc_run_control(motor, conducting_current, delta_time);
 
   return MOTOR_OK;
 }
@@ -303,37 +279,43 @@ static MotorError_t _6step_sensorless_commutate(struct Motor_t *motor) {
     return MOTOR_OK;
   }
 
-  uint32_t current_time = hal_get_micros();
-  float bemf_value = bldc_data->bemf_filtered[_6step_bldc_determine_floating_phase(bldc_data->step)];
+  uint32_t now = hal_get_micros();
 
-  /**
-   * Only check for zero crossing if enough time has passed since last commutation
-   * This prevents very high-frequency false zero-crossings at high speed or noise
-   */
-  if ((current_time - bldc_data->last_zc_time) >= MIN_COMMUTATION_PERIOD_US) {
-    if (_6step_sensorless_has_zero_crossed(bemf_value, bldc_data->zc_threshold, bldc_data->zc_state)) {
-      bldc_data->commutation_period = current_time - bldc_data->last_zc_time;
-
-      /* RPM = Revolutions / Minute */
-      /* Commutation period is time for 1/6th of a full revolution, thus RPM = 1/6 * 1/T_us * 60 *
-       * 10^6 */
-      bldc_data->estimated_speed = 60.0f * (1000000.0f / ((float)bldc_data->commutation_period * 6.0f));
-      motor->state.velocity = bldc_data->estimated_speed;
-
-      // printf("Zero cross %d, Period: %lu us, Speed: %.2f RPM\n", bldc_data->step,
-      // bldc_data->commutation_period, bldc_data->estimated_speed);
-
-      if (bldc_data->direction) {
-        bldc_data->step = (bldc_data->step + 1U) % NUM_COMMUTATION_STEPS;
-      } else {
-        bldc_data->step = (bldc_data->step + NUM_COMMUTATION_STEPS - 1U) % NUM_COMMUTATION_STEPS;
-      }
-
-      _6step_bldc_set_phase_outputs(bldc_6step_commutation_table[bldc_data->step], bldc_data->pwm_duty);
-
-      bldc_data->last_zc_time = current_time;
-      bldc_data->zc_state = _6step_sensorless_update_zc_state(bldc_data->zc_state);
+  /* Step 1, a scheduled commutation is due. Signed difference handles the timer rollover */
+  if (bldc_data->commutation_pending) {
+    if ((int32_t)(now - bldc_data->next_commutation_time) >= 0) {
+      _6step_sensorless_apply_step(bldc_data, _6step_sensorless_next_step(bldc_data->step, bldc_data->direction), now);
     }
+    return MOTOR_OK;
+  }
+
+  uint32_t since_commutation = now - bldc_data->last_commutation_time;
+
+  /* Step 2, no zero crossing for too long means the rotor stalled or we lost sync */
+  if (since_commutation > MAX_COMMUTATION_PERIOD_US) {
+    bldc_data->mode = MOTOR_MODE_ERROR;
+    bldc_data->estimated_speed = 0.0f;
+    _6step_bldc_stop_pwm_output();
+    return MOTOR_STALL_ERROR;
+  }
+
+  /* Step 3, blank right after commutation, the freewheeling diode clamps the floating phase until its current dies */
+  uint32_t blanking_time = bldc_data->commutation_period / BLANKING_DIVISOR;
+  if (since_commutation < blanking_time || since_commutation < MIN_COMMUTATION_PERIOD_US) {
+    return MOTOR_OK;
+  }
+
+  /* Step 4, on zero crossing measure the period and schedule the commutation 30 electrical degrees (half a step) later */
+  float bemf_value = bldc_data->bemf_filtered[_6step_bldc_determine_floating_phase(bldc_data->step)];
+  if (_6step_sensorless_has_zero_crossed(bemf_value, bldc_data->zc_threshold, bldc_data->zc_state)) {
+    bldc_data->commutation_period = now - bldc_data->last_zc_time;
+    bldc_data->last_zc_time = now;
+
+    float speed = _6step_bldc_period_to_velocity(bldc_data->commutation_period, motor->config->pole_pairs);
+    bldc_data->estimated_speed = bldc_data->direction ? speed : -speed;
+
+    bldc_data->next_commutation_time = now + (bldc_data->commutation_period / 2U);
+    bldc_data->commutation_pending = true;
   }
 
   return MOTOR_OK;
@@ -356,52 +338,6 @@ static MotorError_t _6step_sensorless_update_pwm(struct Motor_t *motor) {
   return MOTOR_OK;
 }
 
-static MotorError_t _6step_sensorless_set_voltage(struct Motor_t *motor, float voltage) {
-  if (motor == NULL) {
-    return MOTOR_INVALID_ARGS;
-  }
-  motor->setpoint.voltage = fminf(voltage, motor->config->max_voltage);
-  motor->config->control_mode = CONTROL_MODE_VOLTAGE;
-  return MOTOR_OK;
-}
-
-static MotorError_t _6step_sensorless_set_current(struct Motor_t *motor, float current) {
-  if (motor == NULL) {
-    return MOTOR_INVALID_ARGS;
-  }
-  motor->setpoint.current = fminf(current, motor->config->max_current);
-  motor->config->control_mode = CONTROL_MODE_CURRENT;
-  return MOTOR_OK;
-}
-
-static MotorError_t _6step_sensorless_set_velocity(struct Motor_t *motor, float velocity) {
-  if (motor == NULL) {
-    return MOTOR_INVALID_ARGS;
-  }
-  motor->setpoint.velocity = fminf(velocity, motor->config->max_velocity);
-  motor->config->control_mode = CONTROL_MODE_VELOCITY;
-  return MOTOR_OK;
-}
-
-static MotorError_t _6step_sensorless_set_position(struct Motor_t *motor, float position) {
-  if (motor == NULL) {
-    return MOTOR_INVALID_ARGS;
-  }
-  motor->setpoint.position = position;
-  motor->config->control_mode = CONTROL_MODE_POSITION;
-  return MOTOR_OK;
-}
-
-static MotorError_t _6step_sensorless_set_torque(struct Motor_t *motor, float torque) {
-  if (motor == NULL) {
-    return MOTOR_INVALID_ARGS;
-  }
-  motor->setpoint.torque = torque;
-  motor->setpoint.current = motor->setpoint.torque / motor->config->torque_constant;
-  motor->config->control_mode = CONTROL_MODE_TORQUE;
-  return MOTOR_OK;
-}
-
 /*******************************************************************************************************************************
  * Global Driver Implementation
  *******************************************************************************************************************************/
@@ -413,10 +349,10 @@ void bldc_6step_sensorless_create_driver(struct Motor_t *motor) {
     motor->driver.update_state = _6step_sensorless_update_state;
     motor->driver.commutate = _6step_sensorless_commutate;
     motor->driver.update_pwm = _6step_sensorless_update_pwm;
-    motor->driver.set_voltage = _6step_sensorless_set_voltage;
-    motor->driver.set_current = _6step_sensorless_set_current;
-    motor->driver.set_velocity = _6step_sensorless_set_velocity;
-    motor->driver.set_position = _6step_sensorless_set_position;
-    motor->driver.set_torque = _6step_sensorless_set_torque;
+    motor->driver.set_voltage = _6step_bldc_set_voltage;
+    motor->driver.set_current = _6step_bldc_set_current;
+    motor->driver.set_velocity = _6step_bldc_set_velocity;
+    motor->driver.set_position = _6step_bldc_set_position;
+    motor->driver.set_torque = _6step_bldc_set_torque;
   }
 }

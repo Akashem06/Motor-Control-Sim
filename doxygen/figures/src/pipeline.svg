@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="520" viewBox="0 0 720 520" role="img" aria-label="Control pipeline. A control tick calls motor_run, which runs the driver's update state, commutate and update PWM in order. Sensors feed update state through the HAL, update PWM drives the PWM timer through the HAL, and the timer drives the motor">
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Gloock&amp;family=Spectral:wght@400&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap");
+    .fig   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .name  { font-family: {{font-body}}; font-size: 18px; fill: {{ink}}; }
+    .note  { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .call  { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .box   { fill: {{paper-elev}}; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .key   { fill: {{accent-fill}}; stroke: {{accent}}; stroke-width: 2; }
+    .data  { fill: none; stroke: {{accent}}; stroke-width: 2; }
+    .ctrl  { fill: none; stroke: {{highlight}}; stroke-width: 1.5; stroke-dasharray: 5 4; }
+    .guide { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+  </style>
+  <defs>
+    <marker id="head-data" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{accent}}"/>
+    </marker>
+    <marker id="head-ctrl" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
+      <path d="M0,0 L9,5 L0,10 Z" fill="{{highlight}}"/>
+    </marker>
+  </defs>
+  <rect width="720" height="520" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 1</text>
+  <text class="title" x="40" y="66">One control period, from sensors to PWM</text>
+
+  <!-- Row 1, who calls the library -->
+  <rect class="box" x="40" y="104" width="150" height="80" rx="8"/>
+  <text class="name" x="115" y="140" text-anchor="middle">Application</text>
+  <text class="note" x="115" y="164" text-anchor="middle">calls set_*()</text>
+
+  <rect class="key" x="285" y="104" width="150" height="80" rx="8"/>
+  <text class="name" x="360" y="140" text-anchor="middle">Motor_t</text>
+  <text class="note" x="360" y="164" text-anchor="middle">state, setpoint</text>
+
+  <rect class="box" x="530" y="104" width="150" height="80" rx="8"/>
+  <text class="name" x="605" y="140" text-anchor="middle">Control tick</text>
+  <text class="note" x="605" y="164" text-anchor="middle">calls motor_run()</text>
+
+  <line class="ctrl" x1="190" y1="144" x2="277" y2="144" marker-end="url(#head-ctrl)"/>
+  <line class="data" x1="530" y1="144" x2="443" y2="144" marker-end="url(#head-data)"/>
+
+  <!-- Row 2, the driver vtable stages in order -->
+  <path class="data" d="M360,184 V204 H135 V222" marker-end="url(#head-data)"/>
+  <text class="call" x="376" y="214">DRIVER VTABLE, IN ORDER</text>
+
+  <rect class="box" x="40" y="230" width="190" height="70" rx="8"/>
+  <text class="name" x="135" y="261" text-anchor="middle">Update state</text>
+  <text class="note" x="135" y="284" text-anchor="middle">measure, protect, loops</text>
+
+  <rect class="box" x="265" y="230" width="190" height="70" rx="8"/>
+  <text class="name" x="360" y="261" text-anchor="middle">Commutate</text>
+  <text class="note" x="360" y="284" text-anchor="middle">pick step or angle</text>
+
+  <rect class="box" x="490" y="230" width="190" height="70" rx="8"/>
+  <text class="name" x="585" y="261" text-anchor="middle">Update PWM</text>
+  <text class="note" x="585" y="284" text-anchor="middle">duties to the timer</text>
+
+  <line class="data" x1="230" y1="265" x2="257" y2="265" marker-end="url(#head-data)"/>
+  <line class="data" x1="455" y1="265" x2="482" y2="265" marker-end="url(#head-data)"/>
+
+  <!-- HAL boundary -->
+  <line class="guide" x1="40" y1="340" x2="680" y2="340"/>
+  <text class="call" x="360" y="332" text-anchor="middle">HAL BOUNDARY, hal.h</text>
+
+  <!-- Row 3, hardware -->
+  <rect class="box" x="40" y="370" width="190" height="70" rx="8"/>
+  <text class="name" x="135" y="401" text-anchor="middle">Sensors</text>
+  <text class="note" x="135" y="424" text-anchor="middle">ADC, halls, encoder</text>
+
+  <rect class="box" x="265" y="370" width="190" height="70" rx="8"/>
+  <text class="name" x="360" y="401" text-anchor="middle">Motor</text>
+  <text class="note" x="360" y="424" text-anchor="middle">inverter, windings</text>
+
+  <rect class="box" x="490" y="370" width="190" height="70" rx="8"/>
+  <text class="name" x="585" y="401" text-anchor="middle">PWM timer</text>
+  <text class="note" x="585" y="424" text-anchor="middle">TIM1 or HRTIM</text>
+
+  <line class="data" x1="135" y1="370" x2="135" y2="308" marker-end="url(#head-data)"/>
+  <text class="note" x="147" y="324">i, V, θ</text>
+  <line class="data" x1="585" y1="300" x2="585" y2="362" marker-end="url(#head-data)"/>
+  <text class="note" x="573" y="324" text-anchor="end">duty 0 to 1</text>
+  <line class="data" x1="490" y1="405" x2="463" y2="405" marker-end="url(#head-data)"/>
+  <line class="data" x1="265" y1="405" x2="238" y2="405" marker-end="url(#head-data)"/>
+
+  <!-- Legend -->
+  <line class="data" x1="40" y1="484" x2="76" y2="484"/>
+  <text class="note" x="86" y="489">every control period</text>
+  <line class="ctrl" x1="280" y1="484" x2="316" y2="484"/>
+  <text class="note" x="326" y="489">on demand, setpoint and mode</text>
+</svg>

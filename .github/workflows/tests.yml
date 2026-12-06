@@ -1,0 +1,47 @@
+## @file   tests.yml
+#
+#  @brief  Run unit tests on host and cross compile the library for Cortex-M4F
+#
+#  @date   2026-12-06
+#  @author Aryan Kashem
+
+name: Tests
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  host-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -B build -DCMAKE_BUILD_TYPE=Debug
+
+      - name: Build
+        run: cmake --build build -j
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  cortex-m4f-build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install arm-none-eabi-gcc
+        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi
+
+      # STM32G474 is a Cortex-M4F with a single precision FPU
+      - name: Build library only
+        run: |
+          cmake -B build-arm \
+            -DCMAKE_TOOLCHAIN_FILE=cmake/arm-none-eabi-cortex-m4f.cmake \
+            -DMC_BUILD_TESTS=OFF -DMC_BUILD_SIM=OFF -DMC_BUILD_PYTHON_LIBS=OFF
+          cmake --build build-arm -j

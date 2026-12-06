@@ -25,21 +25,31 @@
  * @{
  */
 
-typedef enum { ZC_STATE_RISING, ZC_STATE_FALLING } ZeroCrossingState_t;
+/**
+ * @brief   Expected direction of the floating phase BEMF crossing
+ */
+typedef enum {
+  ZC_STATE_RISING, /**< BEMF goes from negative to positive */
+  ZC_STATE_FALLING /**< BEMF goes from positive to negative */
+} ZeroCrossingState_t;
 
 struct BLDC6StepSensorlessData_t {
   uint8_t step;                          /**< Current commutation step (0-5) */
   bool direction;                        /**< Motor rotation direction (true for forward, false for reverse) */
   float pwm_duty;                        /**< Current PWM duty cycle applied to the high side */
-  ZeroCrossingState_t zc_state;          /**< Expected zero-crossing state (rising or falling) */
-  float zc_threshold;                    /**< Back-EMF zero-crossing threshold */
-  float bemf[NUM_MOTOR_PHASES];          /**< Raw Back-EMF readings for each phase */
-  float bemf_filtered[NUM_MOTOR_PHASES]; /**< Filtered Back-EMF readings */
+  ZeroCrossingState_t zc_state;          /**< Expected zero-crossing edge for the current step */
+  float zc_threshold;                    /**< Back-EMF zero-crossing threshold (V) */
+  float bemf[NUM_MOTOR_PHASES];          /**< Floating phase voltage minus the virtual neutral (V) */
+  float bemf_filtered[NUM_MOTOR_PHASES]; /**< Filtered Back-EMF readings (V) */
   float bemf_filter_alpha;               /**< Alpha value for the BEMF low-pass filter */
+  bool bemf_filter_seeded;               /**< False right after commutation, the next sample seeds the filter */
   uint32_t last_zc_time;                 /**< Timestamp of the last zero-crossing event (microseconds) */
+  uint32_t last_commutation_time;        /**< Timestamp of the last commutation (microseconds) */
+  uint32_t next_commutation_time;        /**< Scheduled commutation, 30 electrical degrees after the zero crossing (microseconds) */
+  bool commutation_pending;              /**< True between a zero crossing and its scheduled commutation */
   uint32_t commutation_period;           /**< Estimated time for one 60-degree commutation step (microseconds) */
-  float estimated_speed;                 /**< Estimated motor speed (RPM) */
-  BLDC6StepMotorMode_t mode;             /**< Current motor operational mode */
+  float estimated_speed;                 /**< Estimated mechanical speed (rad/s) */
+  MotorMode_t mode;                      /**< Current motor operational mode */
 };
 
 /**

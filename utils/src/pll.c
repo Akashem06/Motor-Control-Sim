@@ -8,77 +8,71 @@
  *******************************************************************************************************************************/
 
 /* Standard library Headers */
+#include <math.h>
 #include <stdbool.h>
 #include <stddef.h>
 
 /* Inter-component Headers */
 
 /* Intra-component Headers */
-#include "pll.h"
 #include "math_utils.h"
+#include "pll.h"
 
-#define CONVERGENCE_THRESHOLD   0.05f
-#define MAX_PHASE_ERROR         MATH_TWO_PI
-#define MAX_INTEGRATOR          50.0f
+#define CONVERGENCE_THRESHOLD 0.05f /**< Phase error under which the PLL counts as locked (rad) */
+#define MAX_PHASE_ERROR MATH_PI     /**< Phase error clamp, anything larger is ambiguous (rad) */
 
 UtilsError_t pll_init(struct PLLState_t *state, const struct PLLConfig_t *cfg) {
-    if (state == NULL || cfg == NULL) {
-        return UTILS_INVALID_ARGS;
-    }
+  if (state == NULL || cfg == NULL) {
+    return UTILS_INVALID_ARGS;
+  }
 
-    state->theta = 0.0f;
-    state->omega = 0.0f;
-    state->integrator = 0.0f;
-    state->max_error = 0.0f;
-    state->is_converged = false;
-    state->prev_error = 0.0f;
-    state->cfg = cfg;
+  state->theta = 0.0f;
+  state->omega = 0.0f;
+  state->integrator = 0.0f;
+  state->max_error = 0.0f;
+  state->is_converged = false;
+  state->prev_error = 0.0f;
+  state->cfg = cfg;
 
-    return UTILS_OK;
+  return UTILS_OK;
 }
 
+UtilsError_t pll_update(struct PLLState_t *state, float phase_error, float dt, float *theta_out, float *omega_out) {
+  if (state == NULL || theta_out == NULL || omega_out == NULL || !(dt > 0.0f)) {
+    return UTILS_INVALID_ARGS;
+  }
 
-UtilsError_t pll_update(struct PLLState_t *state,
-                        float phase_error, float dt,
-                        float *theta_out, float *omega_out) {
-    if (state == NULL || theta_out == NULL || omega_out == NULL) {
-        return UTILS_INVALID_ARGS;
-    }
+  if (state->cfg == NULL) {
+    return UTILS_UNINITIALIZED;
+  }
 
-    /* Clamp error */
-    phase_error = clamp(phase_error, -MAX_PHASE_ERROR, MAX_PHASE_ERROR);
+  const struct PLLConfig_t *cfg = state->cfg;
 
-    float abs_error = fabsf(phase_error);
-    if (abs_error > state->max_error) {
-        state->max_error = abs_error;
-    }
+  phase_error = clamp(phase_error, -MAX_PHASE_ERROR, MAX_PHASE_ERROR);
 
-    /* Check if phase is converged/aligned */
-    state->is_converged = abs_error < CONVERGENCE_THRESHOLD;
+  float abs_error = fabsf(phase_error);
+  if (abs_error > state->max_error) {
+    state->max_error = abs_error;
+  }
+  state->is_converged = abs_error < CONVERGENCE_THRESHOLD;
 
-    /* PI controller (Output is angular velocity) */
-    state->integrator += state->cfg->ki * phase_error * dt;
-    state->integrator = clamp(state->integrator, -MAX_INTEGRATOR, MAX_INTEGRATOR);
+  /* PI controller, the integrator holds the steady state speed so it shares the speed limit */
+  state->integrator = clamp(state->integrator + (cfg->ki * phase_error * dt), -cfg->max_omega, cfg->max_omega);
+  float omega = clamp((cfg->kp * phase_error) + state->integrator, -cfg->max_omega, cfg->max_omega);
 
-    float omega = state->cfg->kp * phase_error + state->integrator;
+  /* Integrate the unfiltered speed, filtering inside the loop would add lag and hurt stability */
+  state->theta = normalize_angle(state->theta + (omega * dt));
 
-    if (omega > state->cfg->max_omega) omega = state->cfg->max_omega;
-    if (omega < -state->cfg->max_omega) omega = -state->cfg->max_omega;
+  if (cfg->enable_filtering) {
+    state->omega = (cfg->filter_alpha * state->omega) + ((1.0f - cfg->filter_alpha) * omega);
+  } else {
+    state->omega = omega;
+  }
 
-    /* Predict new theta (angular_vel * time = rotational distance) */
-    float theta = state->theta + omega * dt;
+  state->prev_error = phase_error;
 
-    /* Apply filtering */
-    if (state->cfg->enable_filtering) {
-        state->theta = state->cfg->filter_alpha * state->theta + (1.0f - state->cfg->filter_alpha) * theta;
-        state->omega = state->cfg->filter_alpha * state->omega + (1.0f - state->cfg->filter_alpha) * omega;
-    } else {
-        state->theta = theta;
-        state->omega = omega;
-    }
+  *theta_out = state->theta;
+  *omega_out = state->omega;
 
-    if (theta_out) *theta_out = state->theta;
-    if (omega_out) *omega_out = state->omega;
-
-    return UTILS_OK;
+  return UTILS_OK;
 }

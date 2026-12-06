@@ -37,7 +37,6 @@
 #define SIM_THERMAL_RESISTANCE 10.0f   /**< Thermal resistance (°C/W) */
 #define SIM_ADC_NOISE_LEVEL 0.01f      /**< ADC noise level (% of full scale) */
 #define SIM_CURRENT_SENSOR_GAIN 0.1f   /**< Current sensor gain (V/A) */
-#define SIM_VOLTAGE_DIVIDER_RATIO 0.1f /**< Voltage divider ratio */
 
 #define SIM_CONTROL_FREQUENCY 10000.0f        /**< Control loop frequency (Hz) */
 #define SIM_DT (1.0f / SIM_CONTROL_FREQUENCY) /**< Time step (s) */
@@ -326,17 +325,28 @@ void hal_gpio_set_phase_float(MotorPhase_t phase) {
   }
 }
 
-void hal_pwm_set_duty(MotorPhase_t phase, uint16_t duty) {
+void hal_pwm_set_duty(MotorPhase_t phase, float duty) {
   if (phase < 3) {
-    s_sim_state.pwm_duty[phase] = (float)duty / 100.0f;  // Assuming duty is in percent
+    s_sim_state.pwm_duty[phase] = duty;
 
     /* Automatically set phase high when PWM is applied */
-    if (duty > 0) {
+    if (duty > 0.0f) {
       s_sim_state.phase_high[phase] = true;
       s_sim_state.phase_low[phase] = false;
     }
 
     printf("[SIM] Phase %d PWM duty: %.1f%%\n", phase, s_sim_state.pwm_duty[phase] * 100.0f);
+  }
+}
+
+void hal_pwm_set_duties(float duty_a, float duty_b, float duty_c) {
+  const float duties[3] = { duty_a, duty_b, duty_c };
+
+  /* Complementary PWM on every phase, so no phase floats */
+  for (int phase = 0; phase < 3; phase++) {
+    s_sim_state.pwm_duty[phase] = duties[phase];
+    s_sim_state.phase_high[phase] = true;
+    s_sim_state.phase_low[phase] = false;
   }
 }
 
@@ -348,15 +358,9 @@ uint32_t hal_get_micros(void) {
   struct timespec ts;
   clock_gettime(CLOCK_MONOTONIC, &ts);
 
-  uint32_t elapsed_sec = ts.tv_sec - s_start_time.tv_sec;
-  uint32_t elapsed_nsec = ts.tv_nsec - s_start_time.tv_nsec;
-
-  if (elapsed_nsec < 0) {
-    elapsed_sec--;
-    elapsed_nsec += 1000000000;
-  }
-
-  return (elapsed_sec * 1000000) + (elapsed_nsec / 1000);
+  /* Signed 64-bit math so a smaller tv_nsec than the start borrows correctly */
+  int64_t elapsed_ns = ((int64_t)(ts.tv_sec - s_start_time.tv_sec) * 1000000000LL) + (int64_t)(ts.tv_nsec - s_start_time.tv_nsec);
+  return (uint32_t)(elapsed_ns / 1000LL);
 }
 
 void hal_delay_us(uint32_t delay_us) {
@@ -380,7 +384,7 @@ void hal_adc_get_phase_voltages(float *voltages) {
   if (voltages == NULL) return;
 
   for (int phase = 0; phase < 3; phase++) {
-    voltages[phase] = add_noise(s_sim_state.phase_voltages[phase] * SIM_VOLTAGE_DIVIDER_RATIO, SIM_ADC_NOISE_LEVEL);
+    voltages[phase] = add_noise(s_sim_state.phase_voltages[phase], SIM_ADC_NOISE_LEVEL);
 
     /* Apply overvoltage fault injection */
     if (s_sim_state.inject_overvoltage) {
@@ -430,6 +434,33 @@ float hal_adc_get_temperature(void) {
   return temp;
 }
 
+bool hal_gpio_init_hall_sensors(void) {
+  return true;
+}
+
+uint8_t hal_gpio_get_hall_state(void) {
+  float electrical_angle = s_sim_state.rotor_angle * (SIM_MOTOR_POLES / 2.0f);
+
+  /* Each hall is high for the 180 electrical degrees where its phase BEMF is positive, spaced 120 degrees apart */
+  uint8_t hall_a = (sinf(electrical_angle) >= 0.0f) ? 1U : 0U;
+  uint8_t hall_b = (sinf(electrical_angle - 2.0f * PI / 3.0f) >= 0.0f) ? 1U : 0U;
+  uint8_t hall_c = (sinf(electrical_angle - 4.0f * PI / 3.0f) >= 0.0f) ? 1U : 0U;
+
+  return (uint8_t)((hall_a << 2U) | (hall_b << 1U) | hall_c);
+}
+
+bool hal_encoder_init(void) {
+  return true;
+}
+
+float hal_encoder_get_position(void) {
+  return s_sim_state.rotor_angle;
+}
+
+float hal_encoder_get_velocity(void) {
+  return s_sim_state.rotor_velocity;
+}
+
 /*******************************************************************************************************************************
  * Simulation Control Functions (for testing)
  *******************************************************************************************************************************/
@@ -452,9 +483,6 @@ void hal_sim_inject_fault(const char *fault_type, bool enable) {
   } else if (strcmp(fault_type, "overvoltage") == 0) {
     s_sim_state.inject_overvoltage = enable;
     printf("[SIM] Overvoltage fault injection %s\n", enable ? "ENABLED" : "DISABLED");
-  } else if (strcmp(fault_type, "overtemp") == 0) {
-    s_sim_state.inject_overtemp = enable;
-    printf("[SIM] Overtemperature fault injection %s\n", enable ? "ENABLED" : "DISABLED");
   } else if (strcmp(fault_type, "overtemp") == 0) {
     s_sim_state.inject_overtemp = enable;
     printf("[SIM] Overtemperature fault injection %s\n", enable ? "ENABLED" : "DISABLED");

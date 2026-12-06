@@ -75,36 +75,120 @@ bool hal_adc_init(struct AdcConfig_t *config);
  * @return  TRUE if initialization succeeds
  *          FALSE if initialization fails
  */
-bool hal_gpio_init();
+bool hal_gpio_init(void);
 
+/**
+ * @brief   Drive a phase with its high side switch fully on
+ * @param   phase Motor phase
+ */
 void hal_gpio_set_phase_high(MotorPhase_t phase);
 
+/**
+ * @brief   Drive a phase with its low side switch fully on
+ * @param   phase Motor phase
+ */
 void hal_gpio_set_phase_low(MotorPhase_t phase);
 
+/**
+ * @brief   Turn off both switches of a phase so it floats
+ * @param   phase Motor phase
+ */
 void hal_gpio_set_phase_float(MotorPhase_t phase);
 
-void hal_pwm_set_duty(MotorPhase_t phase, uint16_t duty);
+/**
+ * @brief   PWM one phase with a normalized high side duty cycle
+ * @details Used by 6-step. A duty above 0 also takes the phase out of the float/low state
+ * @param   phase Motor phase
+ * @param   duty High side on-time ratio (0.0 to 1.0)
+ */
+void hal_pwm_set_duty(MotorPhase_t phase, float duty);
 
-uint32_t hal_get_micros();
+/**
+ * @brief   PWM all three phases complementary with normalized duty cycles
+ * @details Used by FOC. The backend converts each ratio to a compare value for its timer period
+ * @param   duty_a Phase A high side on-time ratio (0.0 to 1.0)
+ * @param   duty_b Phase B high side on-time ratio (0.0 to 1.0)
+ * @param   duty_c Phase C high side on-time ratio (0.0 to 1.0)
+ */
+void hal_pwm_set_duties(float duty_a, float duty_b, float duty_c);
 
+/**
+ * @brief   Get a free running microsecond timestamp
+ * @return  Time since HAL init (us), wraps at 2^32
+ */
+uint32_t hal_get_micros(void);
+
+/**
+ * @brief   Busy wait for a number of microseconds
+ * @param   delay_us Delay (us)
+ */
 void hal_delay_us(uint32_t delay_us);
 
+/**
+ * @brief   Busy wait for a number of milliseconds
+ * @param   delay_ms Delay (ms)
+ */
 void hal_delay_ms(uint32_t delay_ms);
 
-void hal_adc_start_conversion();
+/**
+ * @brief   Start an ADC conversion and block until it completes
+ */
+void hal_adc_start_conversion(void);
 
+/**
+ * @brief   Read the phase terminal voltages from the last conversion
+ * @param   voltages Output array of NUM_MOTOR_PHASES voltages to ground (V)
+ */
 void hal_adc_get_phase_voltages(float *voltages);
 
+/**
+ * @brief   Read the phase currents from the last conversion
+ * @param   currents Output array of NUM_MOTOR_PHASES currents, positive into the motor (A)
+ */
 void hal_adc_get_phase_currents(float *currents);
 
-float hal_adc_get_dc_voltage();
+/**
+ * @brief   Read the DC bus voltage from the last conversion
+ * @return  DC bus voltage (V)
+ */
+float hal_adc_get_dc_voltage(void);
 
-float hal_adc_get_temperature();
+/**
+ * @brief   Read the motor temperature from the last conversion
+ * @return  Temperature (C)
+ */
+float hal_adc_get_temperature(void);
 
-bool hal_gpio_init_hall_sensors();
+/**
+ * @brief   Initialize the hall sensor inputs
+ * @return  TRUE if initialization succeeds
+ *          FALSE if initialization fails
+ */
+bool hal_gpio_init_hall_sensors(void);
 
-uint8_t hal_gpio_get_hall_state();
+/**
+ * @brief   Read the hall sensor state
+ * @return  Hall bits as 0b(A)(B)(C), valid states are 1 to 6
+ */
+uint8_t hal_gpio_get_hall_state(void);
 
-bool hal_encoder_init();
+/**
+ * @brief   Initialize the position encoder
+ * @return  TRUE if initialization succeeds
+ *          FALSE if initialization fails
+ */
+bool hal_encoder_init(void);
+
+/**
+ * @brief   Read the rotor mechanical position
+ * @return  Mechanical angle (rad), 0 at the d-axis aligned to phase A
+ */
+float hal_encoder_get_position(void);
+
+/**
+ * @brief   Read the rotor mechanical velocity
+ * @return  Mechanical velocity (rad/s)
+ */
+float hal_encoder_get_velocity(void);
 
 /** @} */

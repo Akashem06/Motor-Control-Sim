@@ -8,15 +8,13 @@
  *******************************************************************************************************************************/
 
 /* Standard library Headers */
-#include <math.h>
 #include <stddef.h>
 
 /* Inter-component Headers */
-#include "foc_common.h"
 #include "hal.h"
 #include "math_utils.h"
-#include "transform_utils.h"
 #include "svpwm.h"
+#include "transform_utils.h"
 
 /* Intra-component Headers */
 #include "foc_sensored.h"
@@ -27,18 +25,18 @@
 
 static struct FOCSensoredData_t s_foc_data = {
   .current_d_pid_config = {
-    .kd                   = FOC_PID_DEFAULT_D_KP,
+    .kp                   = FOC_PID_DEFAULT_D_KP,
     .ki                   = FOC_PID_DEFAULT_D_KI,
-    .kp                   = FOC_PID_DEFAULT_D_KD,
+    .kd                   = FOC_PID_DEFAULT_D_KD,
     .output_max           = FOC_PID_DEFAULT_D_OUTPUT_MAX,
     .output_min           = FOC_PID_DEFAULT_D_OUTPUT_MIN,
     .derivative_ema_alpha = FOC_PID_DEFAULT_D_DERIV_EMA_ALPHA,
   },
 
   .current_q_pid_config = {
-    .kd                   = FOC_PID_DEFAULT_Q_KP,
+    .kp                   = FOC_PID_DEFAULT_Q_KP,
     .ki                   = FOC_PID_DEFAULT_Q_KI,
-    .kp                   = FOC_PID_DEFAULT_Q_KD,
+    .kd                   = FOC_PID_DEFAULT_Q_KD,
     .output_max           = FOC_PID_DEFAULT_Q_OUTPUT_MAX,
     .output_min           = FOC_PID_DEFAULT_Q_OUTPUT_MIN,
     .derivative_ema_alpha = FOC_PID_DEFAULT_Q_DERIV_EMA_ALPHA,
@@ -53,6 +51,64 @@ static struct FOCSensoredData_t s_foc_data = {
 };
 
 /*******************************************************************************************************************************
+ * Helper Functions
+ *******************************************************************************************************************************/
+
+static void _foc_outputs_off(void) {
+  hal_pwm_set_duty(MOTOR_PHASE_A, 0.0f);
+  hal_pwm_set_duty(MOTOR_PHASE_B, 0.0f);
+  hal_pwm_set_duty(MOTOR_PHASE_C, 0.0f);
+  hal_gpio_set_phase_float(MOTOR_PHASE_A);
+  hal_gpio_set_phase_float(MOTOR_PHASE_B);
+  hal_gpio_set_phase_float(MOTOR_PHASE_C);
+}
+
+/* Reset the loop integrators when the mode changes, so stale integral from the old mode does not cause a jump */
+static void _foc_set_control_mode(struct Motor_t *motor, ControlMode_t mode) {
+  struct FOCSensoredData_t *foc_data = (struct FOCSensoredData_t *)motor->private_data;
+
+  if (motor->control_mode != mode && foc_data != NULL) {
+    pid_reset(&motor->control.velocity);
+    pid_reset(&motor->control.position);
+    pid_reset(&foc_data->current_d);
+    pid_reset(&foc_data->current_q);
+  }
+
+  motor->control_mode = mode;
+}
+
+/* Run the outer loops for the active mode, producing the q-axis current reference */
+static float _foc_outer_loops(struct Motor_t *motor, float delta_time) {
+  float iq_ref = 0.0f;
+
+  switch (motor->control_mode) {
+    case CONTROL_MODE_TORQUE:
+      iq_ref = (motor->config->torque_constant > 0.0f) ? (motor->setpoint.torque / motor->config->torque_constant) : 0.0f;
+      break;
+
+    case CONTROL_MODE_CURRENT:
+      iq_ref = motor->setpoint.current;
+      break;
+
+    case CONTROL_MODE_POSITION:
+      /* Position loop feeds the velocity loop, which feeds the current loop */
+      motor->setpoint.velocity = pid_update(&motor->control.position, motor->setpoint.position, motor->state.position, delta_time);
+      motor->setpoint.velocity = clamp(motor->setpoint.velocity, -motor->config->max_velocity, motor->config->max_velocity);
+      iq_ref = pid_update(&motor->control.velocity, motor->setpoint.velocity, motor->state.velocity, delta_time);
+      break;
+
+    case CONTROL_MODE_VELOCITY:
+      iq_ref = pid_update(&motor->control.velocity, motor->setpoint.velocity, motor->state.velocity, delta_time);
+      break;
+
+    default:
+      break;
+  }
+
+  return clamp(iq_ref, -motor->config->max_current, motor->config->max_current);
+}
+
+/*******************************************************************************************************************************
  * Interface Functions
  *******************************************************************************************************************************/
 
@@ -63,20 +119,31 @@ static MotorError_t foc_sensored_init(struct Motor_t *motor, struct MotorConfig_
 
   motor->config = config;
   motor->private_data = &s_foc_data;
+  motor->control_mode = config->control_mode;
 
   /* Initialize pid controllers */
   pid_init(&motor->control.current, &motor->config->current_pid_config);
   pid_init(&motor->control.velocity, &motor->config->velocity_pid_config);
+  pid_init(&motor->control.position, &motor->config->position_pid_config);
 
   pid_init(&s_foc_data.current_d, &s_foc_data.current_d_pid_config);
   pid_init(&s_foc_data.current_q, &s_foc_data.current_q_pid_config);
 
   field_weakening_init(&s_foc_data.field_weakening_state, &s_foc_data.field_weakening_config);
 
-  if (!hal_pwm_init(&config->pwm_config) || !hal_adc_init(&config->adc_config) || !hal_encoder_init()) {
+  s_foc_data.vd = 0.0f;
+  s_foc_data.vq = 0.0f;
+  s_foc_data.v_alpha = 0.0f;
+  s_foc_data.v_beta = 0.0f;
+
+  if (!hal_pwm_init(&config->pwm_config) || !hal_adc_init(&config->adc_config) || !hal_gpio_init() || !hal_encoder_init()) {
+    s_foc_data.mode = MOTOR_MODE_ERROR;
     return MOTOR_INIT_ERROR;
   }
 
+  /* Absolute encoder, so no alignment or open-loop startup is needed */
+  s_foc_data.mode = MOTOR_MODE_RUNNING;
+  motor->state.last_update_time = hal_get_micros();
   motor->state.is_initialized = true;
   return MOTOR_OK;
 }
@@ -86,13 +153,11 @@ static MotorError_t foc_sensored_deinit(struct Motor_t *motor) {
     return MOTOR_INVALID_ARGS;
   }
 
-  hal_pwm_set_duty(MOTOR_PHASE_A, 0U);
-  hal_pwm_set_duty(MOTOR_PHASE_B, 0U);
-  hal_pwm_set_duty(MOTOR_PHASE_C, 0U);
-  hal_gpio_set_phase_float(MOTOR_PHASE_A);
-  hal_gpio_set_phase_float(MOTOR_PHASE_B);
-  hal_gpio_set_phase_float(MOTOR_PHASE_C);
+  struct FOCSensoredData_t *foc_data = (struct FOCSensoredData_t *)motor->private_data;
 
+  _foc_outputs_off();
+
+  foc_data->mode = MOTOR_MODE_STOPPED;
   motor->state.is_initialized = false;
   return MOTOR_OK;
 }
@@ -113,15 +178,10 @@ static MotorError_t foc_sensored_update_state(struct Motor_t *motor) {
   motor->state.position = hal_encoder_get_position();
   motor->state.velocity = hal_encoder_get_velocity();
 
-  /* Check for overvoltage or undervoltage */
-  for (MotorPhase_t phase = MOTOR_PHASE_A; phase < NUM_MOTOR_PHASES; phase++) {
-    if (motor->state.phase_voltages[phase] > motor->config->max_voltage) {
-      foc_data->mode = MOTOR_MODE_ERROR;
-      return MOTOR_OVERVOLTAGE_ERROR;
-    } else if (motor->state.phase_currents[phase] > motor->config->max_current) {
-      foc_data->mode = MOTOR_MODE_ERROR;
-      return MOTOR_OVERCURRENT_ERROR;
-    }
+  MotorError_t limit_res = motor_check_limits(motor);
+  if (limit_res != MOTOR_OK) {
+    foc_data->mode = MOTOR_MODE_ERROR;
+    return limit_res;
   }
 
   return MOTOR_OK;
@@ -134,89 +194,42 @@ static MotorError_t foc_sensored_commutate(struct Motor_t *motor) {
 
   struct FOCSensoredData_t *foc_data = (struct FOCSensoredData_t *)motor->private_data;
 
-  uint32_t current_time = hal_get_micros();
-  float delta_time = (current_time - motor->state.last_update_time) / 1000000.0f;
-  motor->state.last_update_time = current_time;
+  float delta_time = motor_update_delta_time(motor);
 
-  /*
-   * Step 1: Read phase currents
-   */
-  float ia = motor->state.phase_currents[MOTOR_PHASE_A];
-  float ib = motor->state.phase_currents[MOTOR_PHASE_B];
-
-  /*
-   * Step 2: Calculate electrical angle
-   */
-  float mech_angle = motor->state.position;
-  foc_data->electrical_angle = normalize_angle(mech_angle * motor->config->pole_pairs);
-
-  /*
-   * Step 3: Clarke transform
-   */
-  float alpha, beta;
-  clarke_transform_2phase(ia, ib, &alpha, &beta);
-
-  /*
-   * Step 4: Park transform
-   */
-  park_transform(alpha, beta, foc_data->electrical_angle, &foc_data->id, &foc_data->iq);
-
-  /*
-   * Step 5: Apply Field Weakening if necessary based on control mode
-   * We apply field weakening (adjust D-axis current) only in Torque or Velocity mode.
-   */
-  switch (motor->config->control_mode) {
-    case CONTROL_MODE_CURRENT:
-    case CONTROL_MODE_TORQUE: {
-      float id_ref = 0.0f; 
-
-      if (motor->config->control_mode == CONTROL_MODE_TORQUE) {
-        field_weakening_update(&foc_data->field_weakening_state, &foc_data->field_weakening_config, foc_data->vd, foc_data->vq, motor->state.dc_voltage);
-        id_ref = foc_data->field_weakening_state.id_ref;
-      }
-
-      float iq_ref = (motor->config->control_mode == CONTROL_MODE_TORQUE) ? 
-                     (motor->setpoint.torque / motor->config->torque_constant) : motor->setpoint.current;
-
-      foc_data->vd = pid_update(&foc_data->current_d, id_ref, foc_data->id, delta_time);
-      foc_data->vq = pid_update(&foc_data->current_q, iq_ref, foc_data->iq, delta_time);
-      break;
-    }
-
-    case CONTROL_MODE_VELOCITY: {
-      float iq_ref = pid_update(&motor->control.velocity, motor->setpoint.velocity, motor->state.velocity, delta_time);
-
-      field_weakening_update(&foc_data->field_weakening_state, &foc_data->field_weakening_config, foc_data->vd, foc_data->vq, motor->state.dc_voltage);
-      float id_ref = foc_data->field_weakening_state.id_ref;
-
-      foc_data->vd = pid_update(&foc_data->current_d, id_ref, foc_data->id, delta_time);
-      foc_data->vq = pid_update(&foc_data->current_q, iq_ref, foc_data->iq, delta_time);
-      break;
-    }
-
-    case CONTROL_MODE_POSITION: {
-      float iq_ref = pid_update(&motor->control.velocity, motor->setpoint.velocity, motor->state.velocity, delta_time);
-
-      field_weakening_update(&foc_data->field_weakening_state, &foc_data->field_weakening_config, foc_data->vd, foc_data->vq, motor->state.dc_voltage);
-      float id_ref = foc_data->field_weakening_state.id_ref;
-
-      foc_data->vd = pid_update(&foc_data->current_d, id_ref, foc_data->id, delta_time);
-      foc_data->vq = pid_update(&foc_data->current_q, iq_ref, foc_data->iq, delta_time);
-      break;
-    }
-
-    case CONTROL_MODE_VOLTAGE:
-    default: {
-      foc_data->vd = motor->setpoint.voltage;
-      foc_data->vq = 0.0f;
-      break;
-    }
+  if (foc_data->mode != MOTOR_MODE_RUNNING) {
+    return MOTOR_OK;
   }
 
-  /*
-   * Step 6: Inverse park transform to convert the D/Q axis voltages back to alpha/beta.
-   */
-  inverse_park_transform(foc_data->vd, foc_data->vq, foc_data->electrical_angle, &alpha, &beta);
+  /* Step 1, rotor electrical angle from the mechanical encoder angle */
+  foc_data->electrical_angle = mech_to_elec_angle(motor->state.position, motor->config->pole_pairs);
+
+  /* Step 2, Clarke and Park transforms bring the phase currents into the rotor frame */
+  float i_alpha, i_beta;
+  clarke_transform_2phase(motor->state.phase_currents[MOTOR_PHASE_A], motor->state.phase_currents[MOTOR_PHASE_B], &i_alpha, &i_beta);
+  park_transform(i_alpha, i_beta, foc_data->electrical_angle, &foc_data->id, &foc_data->iq);
+
+  /* Step 3, current references. Voltage mode bypasses the current loops */
+  if (motor->control_mode == CONTROL_MODE_VOLTAGE) {
+    /* Vq produces torque, a pure Vd only pulls the rotor into alignment */
+    foc_data->vd = 0.0f;
+    foc_data->vq = motor->setpoint.voltage;
+  } else {
+    float iq_ref = _foc_outer_loops(motor, delta_time);
+    float id_ref = 0.0f;
+
+    /* Field weakening only when chasing speed or torque, current mode keeps Id at 0 */
+    if (motor->control_mode != CONTROL_MODE_CURRENT) {
+      field_weakening_update(&foc_data->field_weakening_state, foc_data->vd, foc_data->vq, motor->state.dc_voltage);
+      id_ref = foc_data->field_weakening_state.id_ref;
+    }
+
+    /* Step 4, d/q current PI loops produce the voltage commands */
+    foc_data->vd = pid_update(&foc_data->current_d, id_ref, foc_data->id, delta_time);
+    foc_data->vq = pid_update(&foc_data->current_q, iq_ref, foc_data->iq, delta_time);
+  }
+
+  /* Step 5, inverse Park back to the stationary frame for the modulator */
+  inverse_park_transform(foc_data->vd, foc_data->vq, foc_data->electrical_angle, &foc_data->v_alpha, &foc_data->v_beta);
   return MOTOR_OK;
 }
 
@@ -227,14 +240,20 @@ static MotorError_t foc_sensored_update_pwm(struct Motor_t *motor) {
 
   struct FOCSensoredData_t *foc_data = (struct FOCSensoredData_t *)motor->private_data;
 
-  /*
-   * Step 7: Space vector modulation generation
-   */
-  float vref_mag = sqrtf(foc_data->vd * foc_data->vd + foc_data->vq * foc_data->vq);
-  float duty_A, duty_B, duty_C;
+  if (foc_data->mode != MOTOR_MODE_RUNNING) {
+    _foc_outputs_off();
+    return MOTOR_OK;
+  }
 
-  svpwm_generate(foc_data->electrical_angle, vref_mag, &duty_A, &duty_B, &duty_C);
-  hal_set_pwm(&motor->config->pwm_config, duty_A, duty_B, duty_C);
+  /* Step 6, space vector modulation of the αβ voltage vector against the measured bus */
+  float duty_a, duty_b, duty_c;
+  if (svpwm_generate_alpha_beta(foc_data->v_alpha, foc_data->v_beta, motor->state.dc_voltage, &duty_a, &duty_b, &duty_c) != UTILS_OK) {
+    foc_data->mode = MOTOR_MODE_ERROR;
+    _foc_outputs_off();
+    return MOTOR_INTERNAL_ERROR;
+  }
+
+  hal_pwm_set_duties(duty_a, duty_b, duty_c);
   return MOTOR_OK;
 }
 
@@ -242,8 +261,8 @@ static MotorError_t foc_sensored_set_voltage(struct Motor_t *motor, float voltag
   if (motor == NULL) {
     return MOTOR_INVALID_ARGS;
   }
-  motor->setpoint.voltage = voltage;
-  motor->config->control_mode = CONTROL_MODE_VOLTAGE;
+  motor->setpoint.voltage = clamp(voltage, -motor->config->max_voltage, motor->config->max_voltage);
+  _foc_set_control_mode(motor, CONTROL_MODE_VOLTAGE);
   return MOTOR_OK;
 }
 
@@ -251,8 +270,8 @@ static MotorError_t foc_sensored_set_current(struct Motor_t *motor, float curren
   if (motor == NULL) {
     return MOTOR_INVALID_ARGS;
   }
-  motor->setpoint.current = current;
-  motor->config->control_mode = CONTROL_MODE_CURRENT;
+  motor->setpoint.current = clamp(current, -motor->config->max_current, motor->config->max_current);
+  _foc_set_control_mode(motor, CONTROL_MODE_CURRENT);
   return MOTOR_OK;
 }
 
@@ -260,8 +279,8 @@ static MotorError_t foc_sensored_set_velocity(struct Motor_t *motor, float veloc
   if (motor == NULL) {
     return MOTOR_INVALID_ARGS;
   }
-  motor->setpoint.velocity = velocity;
-  motor->config->control_mode = CONTROL_MODE_VELOCITY;
+  motor->setpoint.velocity = clamp(velocity, -motor->config->max_velocity, motor->config->max_velocity);
+  _foc_set_control_mode(motor, CONTROL_MODE_VELOCITY);
   return MOTOR_OK;
 }
 
@@ -270,7 +289,7 @@ static MotorError_t foc_sensored_set_position(struct Motor_t *motor, float posit
     return MOTOR_INVALID_ARGS;
   }
   motor->setpoint.position = position;
-  motor->config->control_mode = CONTROL_MODE_POSITION;
+  _foc_set_control_mode(motor, CONTROL_MODE_POSITION);
   return MOTOR_OK;
 }
 
@@ -279,7 +298,7 @@ static MotorError_t foc_sensored_set_torque(struct Motor_t *motor, float torque)
     return MOTOR_INVALID_ARGS;
   }
   motor->setpoint.torque = torque;
-  motor->config->control_mode = CONTROL_MODE_TORQUE;
+  _foc_set_control_mode(motor, CONTROL_MODE_TORQUE);
   return MOTOR_OK;
 }
 

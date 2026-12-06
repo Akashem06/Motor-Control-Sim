@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="570" viewBox="0 0 720 570" role="img" aria-label="Sensorless zero crossing timing for one floating step. After commutation the floating phase is clamped by the freewheel diode, so the first quarter step is blanked. The back EMF then ramps through the virtual neutral at the zero crossing, and the driver commutates half a step later, 30 electrical degrees">
+  <style>
+    @import url("https://fonts.googleapis.com/css2?family=Gloock&amp;family=Spectral:wght@400&amp;family=Spline+Sans+Mono:wght@400;500&amp;display=swap");
+    .fig    { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.12em; fill: {{accent}}; }
+    .title  { font-family: {{font-display}}; font-size: 22px; fill: {{ink}}; }
+    .note   { font-family: {{font-mono}}; font-size: 13px; fill: {{ink-soft}}; }
+    .call   { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{highlight}}; }
+    .inkcall { font-family: {{font-mono}}; font-size: 13px; letter-spacing: 0.06em; fill: {{ink}}; }
+    .guide  { fill: none; stroke: {{ink-soft}}; stroke-width: 1; stroke-dasharray: 2 4; }
+    .grid   { fill: none; stroke: {{line}}; stroke-width: 1; }
+    .blank  { fill: {{highlight-fill}}; stroke: none; }
+    .trace  { fill: none; stroke: {{data-1}}; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+    .dim    { fill: none; stroke: {{ink-soft}}; stroke-width: 1.5; }
+    .zc     { fill: {{paper}}; stroke: {{highlight}}; stroke-width: 2; }
+  </style>
+  <rect width="720" height="570" fill="{{paper}}"/>
+
+  <text class="fig" x="40" y="38">FIG. 3</text>
+  <text class="title" x="40" y="66">Sensorless timing, blank, detect, wait 30°</text>
+
+  <!-- Blanking window, first quarter of the step -->
+  <rect class="blank" x="160" y="130" width="95" height="240"/>
+  <text class="call" x="207" y="120" text-anchor="middle">BLANK T/4</text>
+
+  <!-- Rails and the virtual neutral -->
+  <line class="grid" x1="110" y1="150" x2="680" y2="150"/>
+  <line class="grid" x1="110" y1="350" x2="680" y2="350"/>
+  <line class="guide" x1="110" y1="250" x2="680" y2="250"/>
+  <text class="note" x="40" y="155">high</text>
+  <text class="note" x="40" y="255">neutral</text>
+  <text class="note" x="40" y="355">low</text>
+  <text class="note" x="680" y="274" text-anchor="end">virtual neutral</text>
+
+  <!-- Commutation instants -->
+  <line class="guide" x1="160" y1="130" x2="160" y2="480"/>
+  <line class="guide" x1="540" y1="130" x2="540" y2="480"/>
+
+  <!-- Floating phase, driven high, diode clamp, back EMF ramp, then driven low -->
+  <path class="trace" d="M110,150 H160 V350 H195 V177 L540,340 V350 H680"/>
+  <text class="note" x="203" y="388">diode clamp, ignored</text>
+
+  <!-- Zero crossing -->
+  <circle class="zc" cx="350" cy="250" r="6"/>
+  <text class="call" x="362" y="236">ZERO CROSSING</text>
+
+  <!-- Delay and step period -->
+  <path class="dim" d="M350,404 H540 M350,397 V411 M540,397 V411"/>
+  <text class="note" x="445" y="428" text-anchor="middle">wait T/2, 30°</text>
+  <path class="dim" d="M160,448 H540 M160,441 V455 M540,441 V455"/>
+  <text class="note" x="350" y="472" text-anchor="middle">T, one step, 60°</text>
+
+  <text class="inkcall" x="160" y="500" text-anchor="middle">COMMUTATE</text>
+  <text class="inkcall" x="540" y="500" text-anchor="middle">COMMUTATE</text>
+
+  <!-- Legend -->
+  <line class="trace" x1="40" y1="540" x2="76" y2="540"/>
+  <text class="note" x="86" y="545">floating phase minus neutral</text>
+  <rect class="blank" x="340" y="532" width="16" height="16"/>
+  <text class="note" x="366" y="545">blanking</text>
+  <circle class="zc" cx="476" cy="540" r="6"/>
+  <text class="note" x="490" y="545">zero crossing</text>
+</svg>

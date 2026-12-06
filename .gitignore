@@ -2,3 +2,7 @@ build/
 .vscode/*
 doxygen/html
 __pycache__*
+doxygen/figures/site
+CLAUDE.md
+CLAUDE.local.md
+.claude/

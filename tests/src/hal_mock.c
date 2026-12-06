@@ -18,13 +18,17 @@
 /* Intra-component Headers */
 
 /* Global variables used by our HAL stubs */
-static uint16_t test_pwm_duty[NUM_MOTOR_PHASES] = { 0 };
+static float test_pwm_duty[NUM_MOTOR_PHASES] = { 0 };
 static uint8_t test_gpio_state[NUM_MOTOR_PHASES] = { 0 };
 
 /* For our test: 0 = float, 1 = low, 2 = PWM (set via hal_pwm_set_duty) */
 static float test_phase_voltages[NUM_MOTOR_PHASES] = { 0 };
 static float test_phase_currents[NUM_MOTOR_PHASES] = { 0 };
 static uint32_t test_micros = 0;
+static uint8_t test_hall_state = 0b011U;
+static float test_dc_voltage = 24.0f;
+static float test_encoder_position = 0.0f;
+static float test_encoder_velocity = 0.0f;
 
 bool hal_pwm_init(struct PwmConfig_t *config) {
   (void)config;
@@ -36,14 +40,29 @@ bool hal_adc_init(struct AdcConfig_t *config) {
   return true;
 }
 
-bool hal_gpio_init() {
+bool hal_gpio_init(void) {
   return true;
 }
 
-void hal_pwm_set_duty(MotorPhase_t phase, uint16_t duty) {
+void hal_pwm_set_duty(MotorPhase_t phase, float duty) {
   if (phase < NUM_MOTOR_PHASES) {
     test_pwm_duty[phase] = duty;
     test_gpio_state[phase] = 2U; /* 2 = PWM */
+  }
+}
+
+void hal_pwm_set_duties(float duty_a, float duty_b, float duty_c) {
+  test_pwm_duty[MOTOR_PHASE_A] = duty_a;
+  test_pwm_duty[MOTOR_PHASE_B] = duty_b;
+  test_pwm_duty[MOTOR_PHASE_C] = duty_c;
+  for (int i = 0; i < NUM_MOTOR_PHASES; i++) {
+    test_gpio_state[i] = 2U;
+  }
+}
+
+void hal_gpio_set_phase_high(MotorPhase_t phase) {
+  if (phase < NUM_MOTOR_PHASES) {
+    test_gpio_state[phase] = 3U; /* 3 = HIGH */
   }
 }
 
@@ -59,7 +78,7 @@ void hal_gpio_set_phase_float(MotorPhase_t phase) {
   }
 }
 
-void hal_adc_start_conversion() {
+void hal_adc_start_conversion(void) {
   /* In tests conversion is immediate */
 }
 
@@ -76,30 +95,47 @@ void hal_adc_get_phase_currents(float *currents) {
 }
 
 /* Return a fixed temperature */
-float hal_adc_get_temperature() {
+float hal_adc_get_temperature(void) {
   return 25.0f;
 }
 
 /* Return a fixed DC voltage */
-float hal_adc_get_dc_voltage() {
-  return 24.0f;
+float hal_adc_get_dc_voltage(void) {
+  return test_dc_voltage;
 }
 
 /* Return a simulated microsecond timestamp */
-uint32_t hal_get_micros() {
+uint32_t hal_get_micros(void) {
   return test_micros;
 }
 
-void hal_delay_us(uint32_t delay_us) {}
+void hal_delay_us(uint32_t delay_us) {
+  /* Delays advance mock time, so time based logic behaves like on target */
+  test_micros += delay_us;
+}
 
-void hal_delay_ms(uint32_t delay_ms) {}
+void hal_delay_ms(uint32_t delay_ms) {
+  test_micros += delay_ms * 1000U;
+}
 
-bool hal_gpio_init_hall_sensors() {
+bool hal_gpio_init_hall_sensors(void) {
   return true;
 }
 
-uint8_t hal_gpio_get_hall_state() {
-  return 0;
+uint8_t hal_gpio_get_hall_state(void) {
+  return test_hall_state;
+}
+
+bool hal_encoder_init(void) {
+  return true;
+}
+
+float hal_encoder_get_position(void) {
+  return test_encoder_position;
+}
+
+float hal_encoder_get_velocity(void) {
+  return test_encoder_velocity;
 }
 
 /*******************************************************************************************************************************
@@ -112,13 +148,17 @@ void hal_mock_reset() {
   memset(test_phase_voltages, 0, sizeof(test_phase_voltages));
   memset(test_phase_currents, 0, sizeof(test_phase_currents));
   test_micros = 1000; /* start time in microseconds */
+  test_hall_state = 0b011U;
+  test_dc_voltage = 24.0f;
+  test_encoder_position = 0.0f;
+  test_encoder_velocity = 0.0f;
 }
 
 void hal_mock_set_test_micros(uint32_t micros) {
   test_micros = micros;
 }
 
-uint16_t *hal_mock_get_test_pwm_duty_cycles() {
+float *hal_mock_get_test_pwm_duty_cycles(void) {
   return test_pwm_duty;
 }
 
@@ -140,4 +180,17 @@ void hal_mock_set_test_phase_voltage(MotorPhase_t phase, float voltage) {
 
 void hal_mock_set_test_phase_current(MotorPhase_t phase, float current) {
   test_phase_currents[phase] = current;
+}
+
+void hal_mock_set_test_hall_state(uint8_t hall_state) {
+  test_hall_state = hall_state;
+}
+
+void hal_mock_set_test_dc_voltage(float voltage) {
+  test_dc_voltage = voltage;
+}
+
+void hal_mock_set_test_encoder(float position, float velocity) {
+  test_encoder_position = position;
+  test_encoder_velocity = velocity;
 }
