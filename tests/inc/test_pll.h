@@ -3,7 +3,7 @@
 /*******************************************************************************************************************************
  * @file   test_pll.h
  *
- * @brief  Header file for PLL and back-EMF observer tests
+ * @brief  Header file for PLL tests
  *
  * @date   2026-12-06
  * @author Aryan Kashem
@@ -22,8 +22,8 @@
  */
 
 /**
- * @brief   Run PLL and back-EMF observer tests
+ * @brief   Run PLL tests
  */
-void run_pll_tests();
+void run_pll_tests(void);
 
 /** @} */

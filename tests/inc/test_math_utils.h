@@ -3,7 +3,7 @@
 /*******************************************************************************************************************************
  * @file   test_math_utils.h
  *
- * @brief  Header file for Math utilities tests
+ * @brief  Header file for math utility tests
  *
  * @date   2025-02-07
  * @author Aryan Kashem
@@ -22,8 +22,8 @@
  */
 
 /**
- * @brief   Run Math utils tests
+ * @brief   Run math utility tests
  */
-void run_math_utils_tests();
+void run_math_utils_tests(void);
 
 /** @} */

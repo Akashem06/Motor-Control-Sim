@@ -24,6 +24,6 @@
 /**
  * @brief   Run sensored FOC driver tests
  */
-void run_foc_sensored_driver_tests();
+void run_foc_sensored_driver_tests(void);
 
 /** @} */

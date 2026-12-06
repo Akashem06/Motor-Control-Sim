@@ -16,12 +16,11 @@
 #include "hal.h"
 
 /* Intra-component Headers */
+#include "hal_mock.h"
 
 /* Global variables used by our HAL stubs */
 static float test_pwm_duty[NUM_MOTOR_PHASES] = { 0 };
-static uint8_t test_gpio_state[NUM_MOTOR_PHASES] = { 0 };
-
-/* For our test: 0 = float, 1 = low, 2 = PWM (set via hal_pwm_set_duty) */
+static uint8_t test_gpio_state[NUM_MOTOR_PHASES] = { 0 }; /* HalMockPhaseState_t per phase */
 static float test_phase_voltages[NUM_MOTOR_PHASES] = { 0 };
 static float test_phase_currents[NUM_MOTOR_PHASES] = { 0 };
 static uint32_t test_micros = 0;
@@ -29,25 +28,26 @@ static uint8_t test_hall_state = 0b011U;
 static float test_dc_voltage = 24.0f;
 static float test_encoder_position = 0.0f;
 static float test_encoder_velocity = 0.0f;
+static bool test_init_result = true;
 
 bool hal_pwm_init(struct PwmConfig_t *config) {
   (void)config;
-  return true;
+  return test_init_result;
 }
 
 bool hal_adc_init(struct AdcConfig_t *config) {
   (void)config;
-  return true;
+  return test_init_result;
 }
 
 bool hal_gpio_init(void) {
-  return true;
+  return test_init_result;
 }
 
 void hal_pwm_set_duty(MotorPhase_t phase, float duty) {
   if (phase < NUM_MOTOR_PHASES) {
     test_pwm_duty[phase] = duty;
-    test_gpio_state[phase] = 2U; /* 2 = PWM */
+    test_gpio_state[phase] = HAL_MOCK_PHASE_PWM;
   }
 }
 
@@ -56,25 +56,25 @@ void hal_pwm_set_duties(float duty_a, float duty_b, float duty_c) {
   test_pwm_duty[MOTOR_PHASE_B] = duty_b;
   test_pwm_duty[MOTOR_PHASE_C] = duty_c;
   for (int i = 0; i < NUM_MOTOR_PHASES; i++) {
-    test_gpio_state[i] = 2U;
+    test_gpio_state[i] = HAL_MOCK_PHASE_PWM;
   }
 }
 
 void hal_gpio_set_phase_high(MotorPhase_t phase) {
   if (phase < NUM_MOTOR_PHASES) {
-    test_gpio_state[phase] = 3U; /* 3 = HIGH */
+    test_gpio_state[phase] = HAL_MOCK_PHASE_HIGH;
   }
 }
 
 void hal_gpio_set_phase_low(MotorPhase_t phase) {
   if (phase < NUM_MOTOR_PHASES) {
-    test_gpio_state[phase] = 1U; /* 1 = LOW */
+    test_gpio_state[phase] = HAL_MOCK_PHASE_LOW;
   }
 }
 
 void hal_gpio_set_phase_float(MotorPhase_t phase) {
   if (phase < NUM_MOTOR_PHASES) {
-    test_gpio_state[phase] = 0U; /* 0 = float */
+    test_gpio_state[phase] = HAL_MOCK_PHASE_FLOAT;
   }
 }
 
@@ -119,7 +119,7 @@ void hal_delay_ms(uint32_t delay_ms) {
 }
 
 bool hal_gpio_init_hall_sensors(void) {
-  return true;
+  return test_init_result;
 }
 
 uint8_t hal_gpio_get_hall_state(void) {
@@ -127,7 +127,7 @@ uint8_t hal_gpio_get_hall_state(void) {
 }
 
 bool hal_encoder_init(void) {
-  return true;
+  return test_init_result;
 }
 
 float hal_encoder_get_position(void) {
@@ -142,7 +142,7 @@ float hal_encoder_get_velocity(void) {
  * HAL Mock Layer
  *******************************************************************************************************************************/
 
-void hal_mock_reset() {
+void hal_mock_reset(void) {
   memset(test_pwm_duty, 0, sizeof(test_pwm_duty));
   memset(test_gpio_state, 0, sizeof(test_gpio_state));
   memset(test_phase_voltages, 0, sizeof(test_phase_voltages));
@@ -152,25 +152,30 @@ void hal_mock_reset() {
   test_dc_voltage = 24.0f;
   test_encoder_position = 0.0f;
   test_encoder_velocity = 0.0f;
+  test_init_result = true;
 }
 
 void hal_mock_set_test_micros(uint32_t micros) {
   test_micros = micros;
 }
 
+void hal_mock_set_init_result(bool success) {
+  test_init_result = success;
+}
+
 float *hal_mock_get_test_pwm_duty_cycles(void) {
   return test_pwm_duty;
 }
 
-uint8_t *hal_mock_get_test_gpio_states() {
+uint8_t *hal_mock_get_test_gpio_states(void) {
   return test_gpio_state;
 }
 
-float *hal_mock_get_test_phase_voltages() {
+float *hal_mock_get_test_phase_voltages(void) {
   return test_phase_voltages;
 }
 
-float *hal_mock_get_test_phase_currents() {
+float *hal_mock_get_test_phase_currents(void) {
   return test_phase_currents;
 }
 

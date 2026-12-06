@@ -3,7 +3,7 @@
 /*******************************************************************************************************************************
  * @file   test_bldc_sensorless_driver.h
  *
- * @brief  Header file for BLDC driver tests
+ * @brief  Header file for sensorless BLDC driver tests
  *
  * @date   2025-02-07
  * @author Aryan Kashem
@@ -22,12 +22,8 @@
  */
 
 /**
- * @brief   Run BLDC sensorless driver tests
+ * @brief   Run sensorless BLDC driver tests
  */
-void run_bldc_sensorless_driver_tests();
-
-void bldc_sensorless_driver_test_set_up();
-
-void bldc_sensorless_driver_test_tear_down();
+void run_bldc_sensorless_driver_tests(void);
 
 /** @} */

@@ -3,7 +3,7 @@
 /*******************************************************************************************************************************
  * @file   test_motor.h
  *
- * @brief  Header file for shared motor, 6-step helper and field weakening tests
+ * @brief  Header file for generic motor object tests
  *
  * @date   2026-12-06
  * @author Aryan Kashem
@@ -22,8 +22,8 @@
  */
 
 /**
- * @brief   Run shared motor, 6-step helper and field weakening tests
+ * @brief   Run generic motor object tests
  */
-void run_motor_tests();
+void run_motor_tests(void);
 
 /** @} */

@@ -24,6 +24,6 @@
 /**
  * @brief   Run sensored BLDC driver tests
  */
-void run_bldc_sensored_driver_tests();
+void run_bldc_sensored_driver_tests(void);
 
 /** @} */

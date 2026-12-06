@@ -24,6 +24,6 @@
 /**
  * @brief   Run PID tests
  */
-void run_pid_tests();
+void run_pid_tests(void);
 
 /** @} */

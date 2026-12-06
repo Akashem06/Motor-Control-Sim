@@ -3,7 +3,7 @@
 /*******************************************************************************************************************************
  * @file   test_transforms.h
  *
- * @brief  Header file for Clarke/Park transform and SVPWM tests
+ * @brief  Header file for Clarke and Park transform tests
  *
  * @date   2026-12-06
  * @author Aryan Kashem
@@ -22,8 +22,8 @@
  */
 
 /**
- * @brief   Run Clarke/Park transform and SVPWM tests
+ * @brief   Run Clarke and Park transform tests
  */
-void run_transforms_tests();
+void run_transforms_tests(void);
 
 /** @} */

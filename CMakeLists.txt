@@ -20,6 +20,15 @@ endif()
 option(MC_BUILD_TESTS "Build the Unity unit tests" ${MC_IS_TOP_LEVEL})
 option(MC_BUILD_SIM "Build the host simulation executable" ${MC_IS_TOP_LEVEL})
 option(MC_BUILD_PYTHON_LIBS "Build shared libraries for the Python visualizers" ${MC_IS_TOP_LEVEL})
+option(MC_SANITIZE "Build the library and tests with AddressSanitizer and UBSan (GCC or Clang host builds)" OFF)
+option(MC_WERROR "Treat warnings as errors in the library and tests" OFF)
+
+set(MC_WARNING_FLAGS -Wall -Wextra -Wdouble-promotion)
+if(MC_WERROR)
+  list(APPEND MC_WARNING_FLAGS -Werror)
+endif()
+
+set(MC_SANITIZE_FLAGS -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer)
 
 #-----------------------------------------------------------------------------------------------------------------------
 # Core library, hardware agnostic. Calls the hal_* API, which the final executable provides
@@ -59,7 +68,12 @@ target_compile_features(motor_core PUBLIC c_std_11)
 
 if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   # -Wdouble-promotion catches accidental double math, which is software emulated on a single precision FPU
-  target_compile_options(motor_core PRIVATE -Wall -Wextra -Wdouble-promotion)
+  target_compile_options(motor_core PRIVATE ${MC_WARNING_FLAGS})
+endif()
+
+if(MC_SANITIZE)
+  target_compile_options(motor_core PUBLIC ${MC_SANITIZE_FLAGS})
+  target_link_options(motor_core PUBLIC ${MC_SANITIZE_FLAGS})
 endif()
 
 if(NOT MSVC)
@@ -117,18 +131,26 @@ if(MC_BUILD_TESTS)
 
   add_executable(run_tests
     ${PROJECT_SOURCE_DIR}/tests/src/hal_mock.c
+    ${PROJECT_SOURCE_DIR}/tests/src/test_helpers.c
     ${PROJECT_SOURCE_DIR}/tests/src/test_main.c
     ${PROJECT_SOURCE_DIR}/tests/src/test_math_utils.c
     ${PROJECT_SOURCE_DIR}/tests/src/test_pid.c
     ${PROJECT_SOURCE_DIR}/tests/src/test_transforms.c
+    ${PROJECT_SOURCE_DIR}/tests/src/test_svpwm.c
     ${PROJECT_SOURCE_DIR}/tests/src/test_pll.c
     ${PROJECT_SOURCE_DIR}/tests/src/test_motor.c
-    ${PROJECT_SOURCE_DIR}/tests/src/test_bldc_sensorless_driver.c
+    ${PROJECT_SOURCE_DIR}/tests/src/test_field_weakening.c
+    ${PROJECT_SOURCE_DIR}/tests/src/test_observer.c
+    ${PROJECT_SOURCE_DIR}/tests/src/test_bldc_6step_common.c
     ${PROJECT_SOURCE_DIR}/tests/src/test_bldc_sensored_driver.c
+    ${PROJECT_SOURCE_DIR}/tests/src/test_bldc_sensorless_driver.c
     ${PROJECT_SOURCE_DIR}/tests/src/test_foc_sensored_driver.c
   )
   target_include_directories(run_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/inc)
   target_link_libraries(run_tests PRIVATE mc::core unity)
+  if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+    target_compile_options(run_tests PRIVATE ${MC_WARNING_FLAGS})
+  endif()
 
   enable_testing()
   add_test(NAME unit_tests COMMAND run_tests)
